@@ -1,0 +1,8 @@
+estacion,sitio,lat,lon,zona,suelo_descripcion,T0_min,T0_max,sensor,PGA_EW_g,PGA_NS_g,Sa05_g,Sa10_g,Sa20_g,Sa_max_g,T_Samax_s
+RAC03,Seminario Teológico Bautista,3.408836,-76.552635,Zona 3,Piedemonte,0.60,1.20,campo libre,0.29,0.29,0.63,0.71,0.43,0.84,0.44
+NOVA,Edificio Nova Club,3.374694,-76.520998,Zona 4D,Abanico de Meléndez y Lili (limo duro),0.50,1.30,base de edificio,0.10,0.10,0.17,0.35,0.090,0.36,1.14
+IMBA,Clínica Imbanaco,3.426428,-76.544975,Zona 4C,Abanico de Cañaveralejo (arcillas y limos orgánicos),1.50,2.00,sótano,0.19,0.19,0.34,0.42,0.090,0.73,0.68
+SOLEV,Edificio Solevante,3.446993,-76.557669,Zona 1,Cerros (roca),0.20,0.30,sótano,0.03,0.04,0.06,0.05,0.03,0.14,0.32
+JARC,Edificio Jardín Central,3.366739,-76.526876,Zona 4D,Abanico de Meléndez y Lili (limo duro),0.50,1.30,base de edificio,0.07,0.10,0.26,0.16,0.070,0.46,0.82
+CLOCC,Clínica de Occidente,3.460490,-76.530362,Zona 4A,Abanico medio de Cali (arcilla limosa),1.00,1.30,sótano,0.12,0.10,0.25,0.16,0.04,0.36,0.26
+COALA,PTAR Puerto Mallarino,3.446248,-76.480659,Zona 6,Llanura aluvial (arena fina),1.40,1.75,campo libre,0.17,0.16,0.52,0.23,0.16,0.82,0.33

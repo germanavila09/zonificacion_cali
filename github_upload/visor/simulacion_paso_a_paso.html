@@ -1,0 +1,1071 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Simulación sísmica de Cali</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Mismo sistema visual de GeoRiesgo (georiesgo.css + propuesta_IA.html): oscuro por diseño, alto contraste,
+   IBM Plex, acento ámbar y la escala de riesgo n1–n5. Layout: narrativa a la izquierda, visual a la derecha, por paso. */
+:root{
+  color-scheme:dark;
+  --bg:#0f1720; --bg2:#121c27; --card:#16212d; --line:#26384a; --chipbd:#3b5368;
+  --ink:#e6edf3; --soft:#b6c4d1; --mute:#9fb0c0;
+  --acc:#f2a93b; --acc-ink:#1b1200; --oficial:#4aa3ff;
+  --n1:#2d7d46; --n2:#b8912a; --n3:#c96a1f; --n4:#c4342a; --n5:#8b1f18;
+  --ok-txt:#5fc47b; --alerta-txt:#ff6b5e;
+  --poisson:#8fa6bb; --nulo:#5fc4b0;
+  --p1:#6fb3e0; --p2:#f2a93b; --p3:#c58af9;
+  --f-texto:'IBM Plex Sans',system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:'IBM Plex Mono',ui-monospace,"Cascadia Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-texto);font-size:16px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg2)}
+a{color:var(--acc)}
+button,input{font-family:inherit}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{text-wrap:balance;margin:0}
+h1{font-size:clamp(1.45rem,3.2vw,2rem);font-weight:700;letter-spacing:-.015em;line-height:1.2}
+h2{font-size:clamp(1.25rem,2.4vw,1.6rem);font-weight:700;letter-spacing:-.01em;line-height:1.25}
+h3{font-size:1rem;font-weight:600;margin-top:4px}
+p{margin:0}
+.mono{font-family:var(--f-mono)}
+.lab{font-family:var(--f-mono);font-size:12px;color:var(--mute);letter-spacing:.06em;text-transform:uppercase}
+
+header.top{padding-block:28px 18px}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.pill{font-family:var(--f-mono);font-size:12.5px;padding:3px 10px;border:1px solid var(--chipbd);color:#cfe0ee;border-radius:999px}
+.pill.acc{border-color:var(--acc);color:var(--acc)}
+.lead{margin-top:14px;max-width:70ch;color:var(--soft);font-size:17px}
+
+nav.pasos{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg2);border-block:1px solid var(--line);
+  margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px)));padding-inline:max(16px,env(safe-area-inset-left,0px))}
+nav.pasos .wrap{display:flex;gap:2px;overflow-x:auto;scrollbar-width:thin}
+nav.pasos a{flex:none;display:flex;align-items:baseline;gap:7px;color:var(--mute);text-decoration:none;padding:11px 10px 9px;
+  border-bottom:3px solid transparent;font-size:14px;white-space:nowrap}
+nav.pasos a b{font-family:var(--f-mono);font-weight:500;font-size:12px;color:var(--mute)}
+nav.pasos a.on{color:var(--ink);font-weight:600;border-bottom-color:var(--acc)}
+nav.pasos a.on b{color:var(--acc)}
+
+section.paso{padding-block:56px 8px;scroll-margin-top:52px}
+.cab{display:flex;flex-direction:column;gap:6px;margin-bottom:22px;max-width:80ch}
+.cab .lab b{color:var(--acc);font-weight:500}
+.grid2{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.4fr);gap:28px;align-items:start}
+.grid2.par{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media (max-width:920px){.grid2,.grid2.par{grid-template-columns:minmax(0,1fr)}}
+.texto{display:flex;flex-direction:column;gap:14px;color:#cdd8e2;font-size:15.5px;min-width:0}
+.texto strong{color:var(--ink)}
+.nota{border-left:3px solid var(--acc);background:var(--card);padding:12px 14px;border-radius:0 8px 8px 0;font-size:14.5px}
+.nota.mirar{border-left-color:var(--oficial)}
+.nota .lab{display:block;margin-bottom:4px}
+.vis{display:flex;flex-direction:column;gap:18px;min-width:0}
+.fig{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 14px 10px;min-width:0}
+.fig h3{font-size:14.5px}
+.fig .sub{font-size:13px;color:var(--mute);margin-top:2px}
+.fig svg{display:block;width:100%;height:auto;margin-top:8px;overflow:visible}
+.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font-family:var(--f-mono);font-size:12.5px;padding:4px 10px;border-radius:6px;background:var(--bg2);border:1px solid var(--line);color:#cfe0ee}
+.chip.ok{border-color:#2f7a5c;color:#b9f0d6}
+.cifras{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.cifras.dos{grid-template-columns:repeat(2,minmax(0,1fr))}
+.desliza{overflow-x:auto;margin-top:8px}
+.desliza svg.ancho{min-width:600px;margin-top:0}
+.cifra{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.cifra b{display:block;font-size:1.35rem;font-variant-numeric:tabular-nums;line-height:1.15}
+.cifra span{font-size:12.5px;color:var(--mute)}
+
+.flujo{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px}
+.eslabon{flex:1 1 150px;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:4px}
+.eslabon .lab{color:var(--acc)}
+.eslabon p{font-size:14px;color:#cdd8e2}
+.flecha{align-self:center;color:var(--mute);font-size:20px}
+@media (max-width:640px){.flecha{display:none}}
+.clases{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:14px}
+@media (max-width:640px){.clases{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.clase{border-radius:6px;padding:8px;font-size:13px;color:#fff}
+.clase b{display:block;font-size:14px}
+.preguntas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}
+.pregunta{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.veredicto{font-size:14px;padding:8px 10px;border-radius:8px;background:var(--bg2);border:1px solid var(--line)}
+.veredicto b{color:var(--acc)}
+
+/* controles */
+.ctl{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.fila{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{background:transparent;color:#cfe0ee;border:1px solid var(--chipbd);border-radius:8px;padding:8px 12px;min-height:40px;font-size:14px;font-weight:500;cursor:pointer}
+.btn:hover{border-color:var(--soft)}
+.btn[aria-pressed="true"]{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.btn.prim{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);font-weight:600}
+.deslizador{display:grid;grid-template-columns:7.5rem minmax(0,1fr) 4.2rem;align-items:center;gap:10px;font-size:14px;color:#cfe0ee}
+.deslizador input{width:100%;accent-color:var(--acc)}
+.deslizador output{font-family:var(--f-mono);text-align:right;font-variant-numeric:tabular-nums}
+.aviso{font-size:13.5px;color:var(--alerta-txt);min-height:1.2em}
+.registro{font-family:var(--f-mono);font-size:12.5px;display:flex;flex-direction:column;gap:3px;color:var(--soft);min-height:7.5em}
+.registro .ev{color:var(--ink)}
+.registro .fuera{color:var(--mute)}
+
+/* tablas */
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;text-align:left;border-top:1px solid var(--line);white-space:nowrap}
+th{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.05em;color:var(--mute);font-weight:500;border-top:0;background:var(--card)}
+td.num,th.num{text-align:right}
+.gana{color:var(--acc);font-weight:600}
+
+/* svg */
+.eje text,.etq{fill:var(--mute);font-family:var(--f-mono);font-size:11px}
+.eje path,.eje line{stroke:var(--chipbd)}
+.rej line{stroke:var(--line)}
+.rej path{stroke:none}
+.etq-ink{fill:var(--ink);font-family:var(--f-texto);font-size:12px}
+.etq-fuerte{fill:var(--ink);font-family:var(--f-texto);font-size:12px;font-weight:600;paint-order:stroke;stroke:var(--bg);stroke-width:3px}
+.comuna{fill:#1b2836;stroke:#33495e;stroke-width:.6}
+.valle{fill:#182431;stroke:#3b5368;stroke-width:.5}
+.leyenda{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--soft);margin-top:8px}
+.leyenda span{display:inline-flex;align-items:center;gap:6px}
+.leyenda i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.leyenda i.c{border-radius:50%}
+.leyenda i.rampa,.rampa{width:120px;height:10px;border-radius:3px;background:linear-gradient(90deg,var(--n1),var(--n2),var(--n3),var(--n4),var(--n5))}
+
+.modelo-cab{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-end}
+.modelo-sel{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1 1 280px}
+select{background:var(--bg2);color:var(--ink);border:1px solid var(--chipbd);border-radius:8px;padding:8px 10px;min-height:40px;font:inherit;font-size:14px;max-width:100%}
+label.btn{display:inline-flex;align-items:center;position:relative}
+label.btn:focus-within{outline:2px solid #fff;outline-offset:2px}
+.oculto{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+#metModelo{margin-top:12px}
+.cifra b em{font-style:normal;font-size:.78rem;font-family:var(--f-mono);margin-left:4px}
+details.ayuda{margin-top:10px;font-size:14px;color:#cdd8e2}
+details.ayuda summary{cursor:pointer;color:var(--acc)}
+details.ayuda pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow-x:auto;font-size:12.5px;margin:8px 0}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;color:#cfe0ee;min-height:30px}
+.chk input{accent-color:var(--acc);width:16px;height:16px}
+.celda{display:inline-block;min-width:3.3em;text-align:center;padding:2px 6px;border-radius:4px;color:#fff;font-weight:600;text-shadow:0 0 3px rgba(0,0,0,.8)}
+td.ajusta{white-space:normal;min-width:9rem}
+#calor5{max-width:900px}
+.btn.mini{min-height:30px;padding:4px 9px;font-size:12.5px}
+.sub em{font-style:normal}
+footer{padding-block:48px 56px;border-top:1px solid var(--line);margin-top:56px;color:var(--mute);font-size:14px}
+footer .duo{gap:28px}
+footer ul{margin:8px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+</style>
+</head>
+<body>
+
+
+<header class="top wrap">
+  <span class="lab">GeoRiesgo · Laboratorio TerrarIA · Fundamentos de Computación Inteligente, Univalle</span>
+  <h1 style="margin-top:8px">Simulación paso a paso: zonificación probabilística del riesgo sísmico de Cali</h1>
+  <div class="pills">
+    <span class="pill acc">Ejercicio académico</span>
+    <span class="pill">Escenarios simulados</span>
+    <span class="pill">La red neuronal corre en este navegador</span>
+    <a class="pill acc" href="laboratorio.html" style="text-decoration:none">Abrir el laboratorio (3D y pruebas en una pantalla) →</a>
+  </div>
+  <p class="lead">Del catálogo de sismos al mapa de riesgo por microzona, en siete pasos: los datos, el entrenamiento de una red neuronal auto-normalizada (SNN), su comparación con un bosque aleatorio, la red sísmica de pequeño mundo y una caminata aleatoria que genera sismos para que la red los evalúe.</p>
+</header>
+
+<nav class="pasos" aria-label="Pasos de la simulación">
+  <div class="wrap" id="nav">
+    <a href="#paso-0"><b>0</b>El problema</a>
+    <a href="#paso-1"><b>1</b>Lo observado</a>
+    <a href="#paso-2"><b>2</b>Datos</a>
+    <a href="#paso-3"><b>3</b>Entrenar la SNN</a>
+    <a href="#paso-4"><b>4</b>SNN vs. bosque</a>
+    <a href="#paso-5"><b>5</b>Laboratorio de escenarios</a>
+    <a href="#paso-6"><b>6</b>Red sísmica</a>
+    <a href="#paso-7"><b>7</b>Caminata → SNN</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+<!-- ===================== PASO 0 ===================== -->
+<section class="paso" id="paso-0">
+  <div class="cab"><span class="lab"><b>Paso 0</b> · El problema</span>
+    <h2>¿Qué zonas de Cali tienen más probabilidad de demanda sísmica alta?</h2>
+    <p class="lead" style="margin-top:4px">El 10 de agosto de 2026, un sismo intraplaca de magnitud 7,4 a unos 105 km de profundidad (San José del Palmar) sacudió a Cali con aceleraciones mayores en suelos blandos que en roca. El modelo aprende esa cadena física para estimar el riesgo de cualquier sismo.</p>
+  </div>
+  <div class="flujo" aria-label="Cadena física que aprende el modelo">
+    <div class="eslabon"><span class="lab">Fuente</span><p>El sismo: magnitud, profundidad y ubicación.</p></div>
+    <span class="flecha" aria-hidden="true">→</span>
+    <div class="eslabon"><span class="lab">Trayectoria</span><p>La onda se atenúa con la distancia (ecuaciones intraplaca BC Hydro 2016 y Zhao 2006).</p></div>
+    <span class="flecha" aria-hidden="true">→</span>
+    <div class="eslabon"><span class="lab">Sitio</span><p>El suelo de cada microzona amplifica la onda: más blando y más grueso, más amplificación.</p></div>
+    <span class="flecha" aria-hidden="true">→</span>
+    <div class="eslabon"><span class="lab">Demanda</span><p>DI = aceleración que siente un edificio ÷ aceleración de diseño de la NSR-10.</p></div>
+  </div>
+  <div class="clases" id="clases0"></div>
+  <div class="preguntas" style="margin-top:22px">
+    <div class="pregunta"><span class="lab">Pregunta 1 · pasos 6 y 7</span>
+      <h3>¿Una caminata aleatoria sobre la red sísmica de pequeño mundo reproduce la sismicidad mejor que un muestreo independiente de Poisson?</h3>
+      <div class="veredicto"><b>Resultado mixto.</b> La caminata queda más cerca del índice de pequeño mundo observado, pero con empate práctico por la variabilidad entre réplicas.</div>
+    </div>
+    <div class="pregunta"><span class="lab">Pregunta 2 · pasos 2 a 5</span>
+      <h3>¿Una red neuronal auto-normalizada supera a un bosque aleatorio en F1 de las clases Alto y Muy alto?</h3>
+      <div class="veredicto"><b>Sí.</b> <span id="v2"></span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== PASO 1 ===================== -->
+<section class="paso" id="paso-1">
+  <div class="cab"><span class="lab"><b>Paso 1</b> · Lo observado el 10-ago-2026</span>
+    <h2>Cali, a 175 km del epicentro, superó a una estación en roca mucho más cercana</h2></div>
+  <div class="grid2">
+    <div class="texto">
+      <p>Siete estaciones acelerográficas registraron el sismo en seis microzonas de Cali (Informe #1 Univalle–OSSO). La <strong>PGA</strong> es la aceleración máxima del suelo, en fracciones de la gravedad (g).</p>
+      <p>La estación del piedemonte (RAC03) registró <strong>0,29 g</strong>; la de los cerros en roca (SOLEV), <strong>0,04 g</strong>. La estación en roca de Trujillo, a solo 86 km, registró 0,13 g.</p>
+      <div class="nota"><span class="lab">Concepto</span>Esa diferencia es el <strong>efecto de sitio</strong>: los suelos blandos y gruesos amplifican las ondas. Es lo que el modelo tiene que aprender por microzona.</div>
+      <div class="nota mirar"><span class="lab">Qué mirar</span>El tamaño de cada círculo y la barra frente a la línea de Trujillo. El registro de daños está en el visor de situación de GeoRiesgo; aquí no se mezcla con el riesgo modelado.</div>
+    </div>
+    <div class="vis duo">
+      <div class="fig"><h3>Estaciones de Cali</h3><p class="sub">Tamaño y color: PGA registrada</p><svg id="mapa1"></svg>
+        <div class="leyenda"><span><i class="rampa"></i>0 → 0,3 g</span></div></div>
+      <div class="fig"><h3>PGA por estación</h3><p class="sub">Línea: roca de Trujillo a 86 km</p><svg id="barras1"></svg></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== PASO 2 ===================== -->
+<section class="paso" id="paso-2">
+  <div class="cab"><span class="lab"><b>Paso 2</b> · Datos y análisis exploratorio</span>
+    <h2>60 000 escenarios simulados, y el riesgo alto es la minoría</h2></div>
+  <div class="grid2">
+    <div class="texto">
+      <p>El dataset de entrenamiento tiene <strong>10 000 sismos simulados × 6 microzonas</strong>. Cada fila trae el sismo (magnitud, profundidad, distancia), el suelo de la zona, los pisos del edificio y la clase de riesgo calculada con el índice de demanda.</p>
+      <div class="cifras dos" id="cifras2"></div>
+      <p>Se divide <strong>por sismo</strong>: las seis filas de un mismo sismo quedan en el mismo grupo, para que el modelo no vea en la prueba un sismo que ya conoció.</p>
+      <div class="nota"><span class="lab">Concepto</span>Con clases tan desbalanceadas, un modelo que diga siempre «Bajo» acierta el 80 %. Por eso cada clase recibe un <strong>peso</strong> y se evalúa con <strong>F1</strong>, no con exactitud.</div>
+      <div class="chips" id="pesos2"></div>
+    </div>
+    <div class="vis">
+      <div class="duo">
+        <div class="fig"><h3>Balance de clases</h3><p class="sub">Filas por clase de riesgo</p><svg id="clases2"></svg></div>
+        <div class="fig"><h3>Clases por microzona</h3><p class="sub">% de las filas de cada zona</p><svg id="zonas2"></svg></div>
+      </div>
+      <div class="duo">
+        <div class="fig"><h3>Magnitud de los sismos simulados</h3><p class="sub">Escala logarítmica: decae como Gutenberg-Richter</p><svg id="histM2"></svg></div>
+        <div class="fig"><h3>Demanda por microzona</h3><p class="sub">log10 DI: caja 25–75 %, línea 5–95 %, 0 = espectro de diseño</p><svg id="di2"></svg></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== PASO 3 ===================== -->
+<section class="paso" id="paso-3">
+  <div class="cab"><span class="lab"><b>Paso 3</b> · Entrenar la red auto-normalizada</span>
+    <h2>Ocho capas que se mantienen estables sin normalización externa</h2></div>
+  <div class="grid2">
+    <div class="texto">
+      <p>La SNN recibe <strong>17 variables</strong> (sismo, suelo y edificio), las pasa por <strong>8 capas de 50 neuronas</strong> y devuelve la probabilidad de las 4 clases. Es el equivalente a <span class="mono">SNNnet[0.01, 50, 8]</span> de la clase, programado desde cero en NumPy.</p>
+      <div class="nota"><span class="lab">Concepto</span>La activación <strong>SELU</strong> tiene dos constantes (λ ≈ 1,0507, α ≈ 1,6733) elegidas para que las señales tiendan a media 0 y varianza 1 capa tras capa. Con ReLU o tanh, la señal se apaga en una red profunda.</div>
+      <p>Se entrena con lotes de 512 filas y el optimizador Adam. Al final de cada época se mide el F1 en validación; si no mejora en 8 épocas, se detiene y recupera los mejores pesos (<strong>parada temprana</strong>).</p>
+      <div class="chips"><span class="chip ok" id="grad3"></span><span class="chip">3 semillas · réplicas</span></div>
+      <div class="nota mirar"><span class="lab">Qué mirar</span>En la curva de varianza, solo SELU se queda cerca de 1. En el entrenamiento, el punto marca la época que se conserva.</div>
+    </div>
+    <div class="vis">
+      <div class="fig"><h3>Arquitectura</h3><p class="sub">17 entradas → 8 × (50 neuronas, SELU, AlphaDropout 0,01) → 4 clases</p><div class="desliza"><svg id="arq3" class="ancho"></svg></div></div>
+      <div class="duo">
+        <div class="fig"><h3>Auto-normalización</h3><p class="sub">Varianza de la señal en 32 capas sin entrenar</p><svg id="auto3"></svg>
+          <div class="leyenda"><span><i style="background:var(--acc)"></i>SELU</span><span><i style="background:var(--poisson)"></i>ReLU</span><span><i style="background:var(--oficial)"></i>tanh</span></div></div>
+        <div class="fig"><h3>Entrenamiento</h3><p class="sub">F1 macro en validación por época</p><svg id="curvas3"></svg>
+          <div class="leyenda" id="ley3"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== PASO 4 ===================== -->
+<section class="paso" id="paso-4">
+  <div class="cab"><span class="lab"><b>Paso 4</b> · Comparación con un bosque aleatorio (pregunta 2)</span>
+    <h2>La SNN detecta mejor el riesgo alto, aunque sus probabilidades están menos calibradas</h2></div>
+  <div class="grid2">
+    <div class="texto">
+      <p>Los dos modelos se evalúan con <strong>12 000 filas de prueba</strong> que ninguno vio. El bosque aleatorio (300 árboles) es la línea base.</p>
+      <div class="nota"><span class="lab">Concepto</span><strong>F1</strong> combina precisión (de lo que el modelo llamó «Alto», cuánto lo era) y exhaustividad (de todo lo «Alto», cuánto detectó). Solo es alto si las dos lo son.</div>
+      <div class="cifras dos" id="cifras4"></div>
+      <p>El <strong>bootstrap</strong> remuestrea los sismos de prueba 500 veces. Si el intervalo de la diferencia no toca el cero, la ventaja es real.</p>
+      <div class="nota mirar"><span class="lab">Qué mirar</span>En la calibración, la diagonal es la perfección. La SNN queda por debajo: dice «80 %» cuando ocurre menos. Es el costo de los pesos de clase.</div>
+    </div>
+    <div class="vis">
+      <div class="fig"><h3>F1 por clase</h3><p class="sub">Media ± desviación de 3 semillas</p><div class="desliza"><svg id="f14" class="ancho"></svg></div>
+        <div class="leyenda"><span><i style="background:var(--acc)"></i>SNN</span><span><i style="background:var(--oficial)"></i>Bosque aleatorio</span></div></div>
+      <div class="duo">
+        <div class="fig"><h3>Bootstrap de la diferencia</h3><p class="sub">F1 (Alto, Muy alto): SNN − bosque</p><svg id="boot4"></svg></div>
+        <div class="fig"><h3>Calibración</h3><p class="sub">Probabilidad predicha frente a frecuencia observada</p><svg id="cal4"></svg>
+          <div class="leyenda"><span><i style="background:var(--acc)"></i>SNN</span><span><i style="background:var(--oficial)"></i>Bosque</span><span style="color:var(--mute)">- - - calibración perfecta</span></div></div>
+      </div>
+      <div class="fig"><h3>Matrices de confusión</h3><p class="sub">Fila = clase real; cada fila suma 1</p><div class="duo" id="conf4"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== PASO 5 ===================== -->
+<section class="paso" id="paso-5">
+  <div class="cab"><span class="lab"><b>Paso 5</b> · Laboratorio de escenarios</span>
+    <h2>Cambia el sismo, el edificio o el modelo y mira cómo responde cada barrio</h2>
+    <p class="lead" style="margin-top:4px"><a href="laboratorio.html">Abrir el laboratorio en una pantalla</a>, con vista 3D de la profundidad y entrenamiento desde el navegador. La red entrenada viaja con esta página y calcula aquí mismo. Cada barrio de Cali toma el suelo de la microzona más cercana y su propia distancia al epicentro.</p>
+  </div>
+
+  <div class="fig modelo" id="panelModelo">
+    <div class="modelo-cab">
+      <div class="modelo-sel"><label class="lab" for="selModelo">Modelo activo</label>
+        <select id="selModelo"></select></div>
+      <div class="fila"><label class="btn">Cargar modelo (.json)<input type="file" id="archivoModelo" accept=".json,application/json" class="oculto"></label></div>
+    </div>
+    <div class="cifras" id="metModelo"></div>
+    <p class="sub" id="detModelo"></p>
+    <details class="ayuda"><summary>Entrenar otro modelo en tu equipo</summary>
+      <p>Desde la carpeta <span class="mono">modelo_zonificacion_cali</span>, con el entorno activo:</p>
+      <pre class="mono">python entrenar_local.py --nombre ancha --ancho 100 --capas 4 --bosque
+python entrenar_local.py --nombre rapida --epocas 10 --semillas 1</pre>
+      <p>El script guarda el modelo en <span class="mono">visor/modelos-locales.js</span>: recarga esta página (F5) y aparece en «Modelo activo». En la versión publicada, usa «Cargar modelo» con el archivo <span class="mono">visor/modelos/&lt;nombre&gt;.json</span>.</p>
+    </details>
+  </div>
+
+  <div class="grid2" style="margin-top:22px">
+    <div class="texto">
+      <div class="ctl" aria-label="Parámetros del escenario">
+        <span class="lab">Sismo y edificio</span>
+        <div class="fila" id="presets5"></div>
+        <div class="deslizador"><label for="sM">Magnitud</label><input type="range" id="sM" min="5.5" max="7.9" step="0.1"><output id="oM"></output></div>
+        <div class="deslizador"><label for="sH">Profundidad</label><input type="range" id="sH" min="50" max="200" step="5"><output id="oH"></output></div>
+        <div class="deslizador"><label for="sP">Pisos</label><input type="range" id="sP" min="2" max="10" step="1"><output id="oP"></output></div>
+        <div class="deslizador"><label for="sU">Umbral de alerta</label><input type="range" id="sU" min="0.1" max="0.9" step="0.05" value="0.5"><output id="oU"></output></div>
+        <p style="font-size:13.5px;color:var(--soft)">Toca el mapa regional para mover el epicentro. <span id="dist5" class="mono"></span></p>
+        <p class="aviso" id="aviso5" role="status"></p>
+        <div class="fila"><button class="btn prim" id="guardar5" type="button">Guardar escenario</button><span class="sub" id="guardado5" role="status"></span></div>
+      </div>
+      <div class="ctl" aria-label="Capas del mapa">
+        <span class="lab">Capas</span>
+        <div class="fila" role="group" aria-label="Color de los barrios">
+          <button class="btn" type="button" id="cRiesgo" aria-pressed="true">Barrios: riesgo</button>
+          <button class="btn" type="button" id="cZona" aria-pressed="false">Barrios: microzona asignada</button>
+        </div>
+        <label class="chk"><input type="checkbox" id="kComunas" checked> Límites de comunas</label>
+        <label class="chk"><input type="checkbox" id="kEst" checked> Estaciones acelerográficas</label>
+        <label class="chk"><input type="checkbox" id="kMMI"> Intensidad observada el 10-ago-2026 (MMI, mapa regional)</label>
+        <label class="chk"><input type="checkbox" id="kMun" checked> Municipios del Valle (mapa regional)</label>
+      </div>
+      <div class="nota mirar"><span class="lab">Qué mirar</span>Sube la magnitud o acerca el epicentro: el piedemonte y los suelos blandos cruzan el umbral antes que los cerros en roca. Guarda varios escenarios, o el mismo con dos modelos, y compáralos en la tabla.</div>
+    </div>
+    <div class="vis">
+      <div class="duo">
+        <div class="fig"><h3>Epicentro</h3><p class="sub">Valle del Cauca · toca para mover</p><svg id="region5" style="cursor:crosshair"></svg>
+          <div class="leyenda" id="leyReg5"></div></div>
+        <div class="fig"><h3>Riesgo por barrio</h3><p class="sub" id="subCali5">P(Alto o Muy alto)</p><svg id="cali5"></svg>
+          <div class="leyenda" id="leyCali5"></div></div>
+      </div>
+      <div class="cifras" id="resumen5"></div>
+      <div class="duo">
+        <div class="fig"><h3>Barrios más expuestos</h3><p class="sub">Mayor P(Alto o Muy alto) en este escenario</p><div class="tw" style="margin-top:8px"><table id="top5"></table></div></div>
+        <div class="fig"><h3>Barrido de magnitud</h3><p class="sub">P(Alto o Muy alto) por microzona si solo cambia M</p><svg id="barrido5"></svg></div>
+      </div>
+      <div class="fig"><h3>Probabilidad de cada clase por microzona</h3><p class="sub">Modelo activo · edificio con los pisos elegidos</p><div class="desliza"><svg id="barras5" class="ancho"></svg></div>
+        <div class="leyenda" id="ley5"></div></div>
+    </div>
+  </div>
+  <div class="fig" style="margin-top:18px"><h3>Escenarios guardados</h3><p class="sub">Compara sismos y modelos · se guardan en este navegador</p>
+    <div class="tw" style="margin-top:8px"><table id="tablaEsc"></table></div>
+    <div class="fila" style="margin-top:10px"><button class="btn" type="button" id="limpiar5">Borrar todos</button></div></div>
+  <div class="fig" style="margin-top:18px"><h3>Mapa de zonificación del notebook</h3><p class="sub">Modelo base · P(Alto o Muy alto) por microzona y magnitud · escenarios de prueba, edificios de 4 a 7 pisos</p><div class="desliza"><svg id="calor5" class="ancho"></svg></div></div>
+</section>
+
+<!-- ===================== PASO 6 ===================== -->
+<section class="paso" id="paso-6">
+  <div class="cab"><span class="lab"><b>Paso 6</b> · La sismicidad como red de pequeño mundo (pregunta 1)</span>
+    <h2>Cada celda es un nodo; dos sismos consecutivos crean un enlace</h2></div>
+  <div class="grid2">
+    <div class="texto">
+      <p>Se toman <strong id="n6"></strong> sismos del catálogo USGS de la clase (latitud &lt; 6,2°, desde 1977, M ≥ 4). La región se divide en celdas de 0,25° (≈ 28 km) y tres rangos de profundidad. Cada celda con sismos es un <strong>nodo</strong>, y cada par de sismos consecutivos une sus celdas (método de Abe–Suzuki).</p>
+      <div class="fila" role="group" aria-label="Capa del mapa"><button class="btn" id="b6a" aria-pressed="true">Epicentros</button><button class="btn" id="b6b" aria-pressed="false">Red sísmica</button></div>
+      <div class="nota"><span class="lab">Concepto</span>Una red de <strong>pequeño mundo</strong> tiene mucho agrupamiento (C) y caminos cortos (L) a la vez. Los sismos consecutivos suelen estar lejos (mediana <span id="dmed6"></span> km): esos saltos son los atajos. El índice <strong>S = (C/C<sub>aleatoria</sub>) / (L/L<sub>aleatoria</sub>)</strong> mayor que 1 lo confirma.</div>
+      <div class="cifras" id="cifras6"></div>
+      <div class="nota mirar"><span class="lab">Qué mirar</span>En la red, el tamaño es la intermediación (celdas puente) y el color, la comunidad. En la pregunta 1, qué generador cae sobre la línea de lo observado en 2009–2021.</div>
+    </div>
+    <div class="vis">
+      <div class="fig"><h3 id="t6">Epicentros (1977–2021)</h3><p class="sub" id="s6">Color: profundidad · contorno: Valle del Cauca</p><svg id="red6"></svg>
+        <div class="leyenda" id="ley6"></div></div>
+      <div class="duo">
+        <div class="fig"><h3>Índice de pequeño mundo S</h3><p class="sub">Por tamaño de celda · S = 1: red aleatoria</p><svg id="S6"></svg></div>
+        <div class="fig"><h3>Gutenberg-Richter</h3><p class="sub">N(≥ M) en escala logarítmica</p><svg id="gr6"></svg></div>
+      </div>
+      <div class="fig"><h3>Pregunta 1: tres generadores contra lo que no vieron</h3><p class="sub">Ajustados con 1977–2008, comparados con 2009–2021 · 20 catálogos por generador · línea: observado</p>
+        <div class="duo" id="p1_6"></div>
+        <div class="leyenda"><span><i class="c" style="background:var(--acc)"></i>Caminata aleatoria</span><span><i class="c" style="background:var(--poisson)"></i>Poisson independiente</span><span><i class="c" style="background:var(--nulo)"></i>Nulo de la clase</span></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== PASO 7 ===================== -->
+<section class="paso" id="paso-7">
+  <div class="cab"><span class="lab"><b>Paso 7</b> · La caminata genera sismos y la SNN los evalúa</span>
+    <h2>Las dos preguntas se encuentran: el generador alimenta al modelo entrenado</h2></div>
+  <div class="grid2">
+    <div class="texto">
+      <p>El generador avanza sismo por sismo. La <strong>caminata</strong> salta de celda en celda siguiendo las transiciones observadas; <strong>Poisson</strong> elige cada celda al azar según su frecuencia, sin memoria. Cada sismo de más de 30 km de profundidad y magnitud dentro del rango pasa por el <strong>modelo activo</strong> del paso 5, que no se reentrena.</p>
+      <div class="ctl" aria-label="Control de la simulación">
+        <div class="fila" role="group" aria-label="Generador"><button class="btn" type="button" id="g7a" aria-pressed="true">Caminata aleatoria</button><button class="btn" type="button" id="g7b" aria-pressed="false">Poisson independiente</button></div>
+        <div class="fila"><button class="btn prim" type="button" id="play7">▶ Reproducir</button><button class="btn" type="button" id="paso7">Paso +1</button><button class="btn" type="button" id="salto7">Al siguiente evaluado</button><button class="btn" type="button" id="todo7">Correr todo</button><button class="btn" type="button" id="reini7">Reiniciar</button></div>
+        <div class="deslizador"><label for="vel7">Velocidad</label><input type="range" id="vel7" min="1" max="60" step="1" value="20"><output id="ovel7"></output></div>
+        <div class="deslizador"><label for="mmin7">M mínima</label><input type="range" id="mmin7" min="5.5" max="7" step="0.1" value="5.5"><output id="omin7"></output></div>
+        <div class="deslizador"><label for="pisos7">Pisos</label><input type="range" id="pisos7" min="2" max="10" step="1" value="5"><output id="opisos7"></output></div>
+        <p class="sub" id="mod7"></p>
+        <div class="cifras" id="cifras7"></div>
+        <div class="registro" id="reg7" aria-live="polite"></div>
+      </div>
+      <div class="nota mirar"><span class="lab">Qué mirar</span>La mayoría de pasos no llegan a la red: son sismos pequeños o superficiales que el modelo no cubre. Cuando uno llega, los barrios de Cali se encienden. «Correr todo» recorre los 3 000 pasos de una vez; cambia el modelo, los pisos o la magnitud mínima y vuelve a correr para comparar.</div>
+    </div>
+    <div class="vis">
+      <div class="fig"><h3 id="t7">Recorrido de la caminata</h3><p class="sub">Últimos 25 pasos · círculo: sismo evaluado por la red</p><svg id="red7"></svg></div>
+      <div class="duo">
+        <div class="fig"><h3>Último sismo evaluado</h3><p class="sub" id="s7">P(Alto o Muy alto) por barrio</p><svg id="cali7"></svg>
+          <div class="leyenda"><span><i class="rampa"></i>0 → 100 %</span></div></div>
+        <div class="fig"><h3>Promedio acumulado</h3><p class="sub">P(Alto o Muy alto) media por microzona · marca: 30 000 sismos con el modelo del notebook</p><svg id="acum7"></svg></div>
+      </div>
+      <div class="fig"><h3>Referencia con 30 000 sismos por generador</h3><p class="sub">Modelo del notebook · P(Alto o Muy alto) media dado un sismo del generador · edificio de 5 pisos</p><div class="tw" style="margin-top:8px"><table id="tabla7"></table></div></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="wrap">
+  <div class="duo">
+    <div><span class="lab">Limitaciones</span>
+      <ul>
+        <li>El entrenamiento usa escenarios simulados, y la amplificación por microzona se calibró con un solo sismo (2026): compararse con él es circular.</li>
+        <li>Cada microzona se representa por la ubicación de sus estaciones (6 de las 10 zonas). En el laboratorio, cada barrio toma el suelo de la microzona más cercana: es una aproximación, no la microzonificación oficial.</li>
+        <li>El espectro de referencia es provisional (NSR-10, suelo tipo B).</li>
+        <li>Es un ejercicio académico exploratorio: no sustituye la microzonificación oficial ni la NSR-10.</li>
+      </ul></div>
+    <div><span class="lab">Fuentes</span>
+      <ul>
+        <li>Catálogo USGS de la clase (9 009 sismos, 1900–2021).</li>
+        <li>Informe #1 Univalle–OSSO (2026): registros de 7 estaciones de Cali.</li>
+        <li>León, Valdivia y Bucheli (2018), <em>Modeling of Colombian seismicity as small-world networks</em>.</li>
+        <li>Klambauer et al. (2017), <em>Self-Normalizing Neural Networks</em>; repositorio de redes de Wolfram.</li>
+        <li>Capas del Laboratorio TerrarIA (GeoRiesgo): barrios y comunas de Cali, municipios del Valle y contornos de intensidad MMI del 10-ago-2026.</li>
+        <li>Modelo: <span class="mono">zonificacion_cali.py</span> y <span class="mono">entrenar_local.py</span> · Germán Ávila Rodríguez · Doctorado en Ingeniería, Univalle.</li>
+      </ul></div>
+  </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="simulacion-data.js"></script>
+<script src="modelos-locales.js"></script>
+<script>
+(function(){
+"use strict";
+const S = window.SIM;
+if(!S || !window.d3){ document.querySelector("main").insertAdjacentHTML("afterbegin",
+  '<p class="aviso" style="padding-top:24px">No se pudieron cargar los datos o la librería de gráficos. Abre la página con conexión a internet y con el archivo simulacion-data.js en la misma carpeta.</p>'); return; }
+
+/* ---------- utilidades ---------- */
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const C = {acc:css("--acc"), of:css("--oficial"), poi:css("--poisson"), nulo:css("--nulo"), mute:css("--mute"), line:css("--line"),
+  ink:css("--ink"), card:css("--card"), bg:css("--bg"), chip:css("--chipbd"),
+  clases:[css("--n1"),css("--n2"),css("--n3"),css("--n4")], prof:[css("--p1"),css("--p2"),css("--p3")]};
+const rampa = d3.scaleLinear().domain([0,.25,.5,.75,1]).range([css("--n1"),css("--n2"),css("--n3"),css("--n4"),css("--n5")]).clamp(true);
+const fmt = (v,d=2) => (v==null||isNaN(v)) ? "—" : v.toLocaleString("es-CO",{minimumFractionDigits:d,maximumFractionDigits:d});
+const pct = v => Math.round(v*100) + " %";
+const CL = S.clases, ZONAS = S.zonas.map(z=>z.zona);
+const NOMBRE = Object.fromEntries(S.zonas.map(z=>[z.zona,z.nombre]));
+const CALI = {lat:3.4516, lon:-76.532};
+function lienzo(id, w, h){ return d3.select("#"+id).attr("viewBox",`0 0 ${w} ${h}`).attr("role","img"); }
+function eje(g, gen){ g.attr("class","eje").call(gen); }
+const rad = d => d*Math.PI/180;
+function haversine(la1,lo1,la2,lo2){ const p1=rad(la1),p2=rad(la2);
+  const a=Math.sin((p2-p1)/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(rad(lo2-lo1)/2)**2; return 6371*2*Math.asin(Math.sqrt(a)); }
+
+/* ---------- SNN en el navegador: registro de modelos y predicción ---------- */
+const L_ = 1.0507009873554805, A_ = 1.6732632423543772;
+const selu = z => z>0 ? L_*z : L_*A_*(Math.exp(z)-1);
+function prepararModelo(m){
+  m._capas = m.redes.map(r=>r.W.map((W,l)=>({W:Float64Array.from(W.flat()), nin:W.length, nout:W[0].length, b:Float64Array.from(r.b[l])})));
+  m._mu = Float64Array.from(m.mu); m._sd = Float64Array.from(m.sd); return m; }
+function forwardF(capas, x){ let h=x;
+  for(let l=0;l<capas.length;l++){ const c=capas[l], o=new Float64Array(c.nout), ult=l===capas.length-1;
+    for(let j=0;j<c.nout;j++){ let s=c.b[j]; for(let i=0;i<c.nin;i++) s+=h[i]*c.W[i*c.nout+j]; o[j]= ult ? s : selu(s); } h=o; }
+  let mx=-Infinity; for(const v of h) mx=Math.max(mx,v); let t=0; const e=Array.from(h,v=>{const q=Math.exp(v-mx); t+=q; return q;}); return e.map(v=>v/t); }
+const ZPOR = Object.fromEntries(S.zonas.map(z=>[z.zona,z]));
+/* puntos: [{lat, lon, zona}] → probabilidad de las 4 clases con el modelo m (promedio del ensamble) */
+function predecir(m, M, lat, lon, prof, pisos, puntos){
+  return puntos.map(pt=>{ const z=ZPOR[pt.zona], repi=haversine(lat,lon,pt.lat,pt.lon);
+    const az=((Math.atan2(lon-pt.lon, lat-pt.lat)*180/Math.PI)%360+360)%360;
+    const raw=[M,prof,Math.log(Math.max(repi,0.5)),Math.sin(rad(az)),Math.cos(rad(az)),z.T0_min,z.T0_max,z.esp_terciario_m,z.esp_basamento_m,pisos,0.1*pisos,
+      ...[0,1,2,3,4,5].map(s=>z.suelo===s?1:0)];
+    const x=new Float64Array(raw.length); for(let i=0;i<raw.length;i++) x[i]=(raw[i]-m._mu[i])/m._sd[i];
+    const p=[0,0,0,0]; m._capas.forEach(c=>forwardF(c,x).forEach((v,k)=>p[k]+=v/m._capas.length));
+    return {p, alto:p[2]+p[3], repi}; }); }
+const PUNTOS_ZONA = S.zonas.map(z=>({lat:z.lat, lon:z.lon, zona:z.zona}));
+const PUNTOS_BARRIO = S.barrios.features.map(f=>({lat:f.properties.lat, lon:f.properties.lon, zona:f.properties.zona}));
+function escenario(M, lat, lon, prof, pisos, m=MOD.activo){
+  return predecir(m, M, lat, lon, prof, pisos, PUNTOS_ZONA).map((r,i)=>({zona:PUNTOS_ZONA[i].zona, ...r})); }
+
+/* registro de modelos: el del notebook + los entrenados con entrenar_local.py + los cargados desde archivo */
+const MOD = { lista:[], activo:null, oyentes:[] };
+function metricasBase(){ const c=S.comparacion.SNN; return Object.fromEntries(Object.entries(c).map(([k,v])=>[k,v.media])); }
+function agregarModelo(m, activar){
+  if(!m || !Array.isArray(m.redes) || !m.redes.length || !Array.isArray(m.mu) || m.mu.length!==17 || m.sd.length!==17) throw new Error("El archivo no tiene el formato de un modelo exportado por entrenar_local.py.");
+  prepararModelo(m); MOD.lista = MOD.lista.filter(x=>x.nombre!==m.nombre); MOD.lista.push(m);
+  if(activar) MOD.activo=m; return m; }
+agregarModelo({nombre:"Notebook · 3 SNN de 50 × 8", base:true, mu:S.snn.mu, sd:S.snn.sd, redes:S.snn.redes,
+  parametros:{ancho:50,capas:8,dropout:0.01,epocas:40,semillas:[1,2,3]}, metricas:metricasBase(), verificacion:S.verificacion}, true);
+(window.MODELOS_LOCALES||[]).forEach(m=>{ try{ agregarModelo(m,false); }catch(e){ console.warn("Modelo local omitido:", m && m.nombre, e.message); } });
+function activarModelo(nombre){ const m=MOD.lista.find(x=>x.nombre===nombre); if(!m) return; MOD.activo=m; MOD.oyentes.forEach(f=>f(m)); }
+function verificar(m){ if(!m.verificacion) return null; const e=escenario(7.4,4.99,-76.29,103,5,m);
+  return d3.max(e,r=>Math.abs(r.alto-(m.verificacion[r.zona]??r.alto))); }
+/* ---------- mapas base ---------- */
+const comunasFC = S.comunas, valleFC = S.valle;
+function mapaCali(id, w, h){
+  const svg = lienzo(id,w,h); const pr = d3.geoMercator().fitExtent([[8,8],[w-8,h-8]], comunasFC); const path=d3.geoPath(pr);
+  svg.append("g").selectAll("path").data(comunasFC.features).join("path").attr("class","comuna").attr("d",path);
+  return {svg, pr}; }
+function mapaRegion(id, w, h, ext){
+  const svg = lienzo(id,w,h).style("overflow","hidden");
+  const caja = {type:"Feature",geometry:{type:"MultiPoint",coordinates:[[ext[0],ext[1]],[ext[2],ext[3]]]}};
+  const pr = d3.geoMercator().fitExtent([[10,10],[w-10,h-10]], caja); const path=d3.geoPath(pr);
+  svg.append("rect").attr("width",w).attr("height",h).attr("fill",C.bg).attr("rx",6);
+  const g = svg.append("g");
+  // retícula de coordenadas
+  const lons=d3.range(Math.ceil(ext[0]),ext[2]+0.01, (ext[2]-ext[0])>6?2:1), lats=d3.range(Math.ceil(ext[1]),ext[3]+0.01,(ext[3]-ext[1])>6?2:1);
+  lons.forEach(lo=>{ const a=pr([lo,ext[1]]), b=pr([lo,ext[3]]); g.append("line").attr("x1",a[0]).attr("x2",b[0]).attr("y1",a[1]).attr("y2",b[1]).attr("stroke",C.line).attr("stroke-width",.6);
+    g.append("text").attr("class","etq").attr("x",a[0]+3).attr("y",h-14).text(Math.abs(lo)+"°O"); });
+  lats.forEach(la=>{ const a=pr([ext[0],la]), b=pr([ext[2],la]); g.append("line").attr("x1",a[0]).attr("x2",b[0]).attr("y1",a[1]).attr("y2",b[1]).attr("stroke",C.line).attr("stroke-width",.6);
+    g.append("text").attr("class","etq").attr("x",14).attr("y",a[1]-3).text(Math.abs(la)+"°"+(la<0?"S":"N")); });
+  g.append("g").selectAll("path").data(valleFC.features).join("path").attr("class","valle").attr("d",path);
+  return {svg, pr, g}; }
+function estrellaCali(svg, pr, tam=11){ const [x,y]=pr([CALI.lon,CALI.lat]);
+  svg.append("path").attr("d",d3.symbol(d3.symbolStar, tam*tam*1.6)()).attr("transform",`translate(${x},${y})`).attr("fill",C.oficial).attr("stroke",C.bg).attr("stroke-width",1.5);
+  svg.append("text").attr("class","etq-fuerte").attr("x",x+9).attr("y",y+4).text("Cali"); }
+
+/* ===================== PASO 0 ===================== */
+(function(){
+  const lim=["< 0,25","0,25 – 0,5","0,5 – 1","≥ 1"], txt=["Demanda baja","Demanda moderada","Cerca del diseño","Supera el diseño"];
+  d3.select("#clases0").selectAll("div").data(CL).join("div").attr("class","clase").style("background",(d,i)=>C.clases[i])
+    .html((d,i)=>`<b>${d}</b>DI ${lim[i]}<br><span style="opacity:.9">${txt[i]}</span>`);
+  const c=S.comparacion, b=S.bootstrap;
+  d3.select("#v2").text(`F1 de ${fmt(c.SNN.F1_Alto_y_Muy_alto.media,3)} frente a ${fmt(c["Bosque aleatorio"].F1_Alto_y_Muy_alto.media,3)}; la diferencia (${fmt(b.media,3)}) tiene un intervalo del 95 % entre ${fmt(b.li,3)} y ${fmt(b.ls,3)}.`);
+})();
+
+/* ===================== PASO 1 ===================== */
+(function(){
+  const {svg,pr}=mapaCali("mapa1",420,470);
+  const r=d3.scaleSqrt().domain([0,0.3]).range([3,26]);
+  const est=[...S.estaciones].sort((a,b)=>b.pga-a.pga);
+  svg.append("g").selectAll("circle").data(est).join("circle").attr("cx",d=>pr([d.lon,d.lat])[0]).attr("cy",d=>pr([d.lon,d.lat])[1])
+    .attr("r",d=>r(d.pga)).attr("fill",d=>rampa(d.pga/0.3)).attr("fill-opacity",.85).attr("stroke",C.ink).attr("stroke-width",1)
+    .append("title").text(d=>`${d.estacion} · ${d.zona} · ${d.suelo}: ${fmt(d.pga)} g`);
+  svg.append("g").selectAll("text").data(est).join("text").attr("class","etq-fuerte")
+    .attr("x",d=>pr([d.lon,d.lat])[0]+r(d.pga)+4).attr("y",d=>pr([d.lon,d.lat])[1]+4).text(d=>`${d.estacion} ${fmt(d.pga)} g`);
+  // barras
+  const w=420,h=300,m={l:124,r:40,t:8,b:30}; const s=lienzo("barras1",w,h);
+  const y=d3.scaleBand().domain(est.map(d=>d.estacion)).range([m.t,h-m.b]).padding(.28);
+  const x=d3.scaleLinear().domain([0,.32]).range([m.l,w-m.r]);
+  eje(s.append("g").attr("transform",`translate(0,${h-m.b})`), d3.axisBottom(x).ticks(4).tickFormat(v=>fmt(v,1)+" g"));
+  s.append("g").selectAll("rect").data(est).join("rect").attr("x",m.l).attr("y",d=>y(d.estacion)).attr("height",y.bandwidth())
+    .attr("width",d=>x(d.pga)-m.l).attr("fill",d=>rampa(d.pga/0.3)).attr("rx",3);
+  s.append("g").selectAll("text").data(est).join("text").attr("class","etq-ink").attr("x",m.l-8).attr("y",d=>y(d.estacion)+y.bandwidth()/2+4)
+    .attr("text-anchor","end").text(d=>`${d.estacion} · ${d.zona}`);
+  s.append("g").selectAll("text").data(est).join("text").attr("class","etq").attr("x",d=>x(d.pga)+5).attr("y",d=>y(d.estacion)+y.bandwidth()/2+4).text(d=>fmt(d.pga));
+  s.append("line").attr("x1",x(.133)).attr("x2",x(.133)).attr("y1",m.t-4).attr("y2",h-m.b).attr("stroke",C.ink).attr("stroke-dasharray","4 3");
+  s.append("text").attr("class","etq").attr("x",x(.133)+4).attr("y",h-m.b-6).text("Trujillo 0,13 g");
+})();
+
+/* ===================== PASO 2 ===================== */
+(function(){
+  const E=S.eda, tot=d3.sum(CL,c=>E.conteo[c]);
+  d3.select("#cifras2").html(`<div class="cifra"><b>${E.n_filas.toLocaleString("es-CO")}</b><span>filas</span></div>
+    <div class="cifra"><b>${E.particion.entrena.toLocaleString("es-CO")}</b><span>entrenamiento (70 %)</span></div>
+    <div class="cifra"><b>${E.particion.valida.toLocaleString("es-CO")}</b><span>validación (10 %)</span></div>
+    <div class="cifra"><b>${E.particion.prueba.toLocaleString("es-CO")}</b><span>prueba (20 %)</span></div>`);
+  d3.select("#pesos2").selectAll("span").data(CL).join("span").attr("class","chip").text(c=>`peso ${c}: ${fmt(E.pesos[c])}`);
+  // balance
+  { const w=380,h=200,m={l:76,r:70,t:6,b:24}, s=lienzo("clases2",w,h);
+    const y=d3.scaleBand().domain(CL).range([m.t,h-m.b]).padding(.25), x=d3.scaleLinear().domain([0,50000]).range([m.l,w-m.r]);
+    eje(s.append("g").attr("transform",`translate(0,${h-m.b})`), d3.axisBottom(x).ticks(3).tickFormat(v=>(v/1000)+" mil"));
+    s.selectAll("rect.b").data(CL).join("rect").attr("x",m.l).attr("y",c=>y(c)).attr("height",y.bandwidth()).attr("width",c=>x(E.conteo[c])-m.l).attr("fill",(c,i)=>C.clases[i]).attr("rx",3);
+    s.selectAll("text.n").data(CL).join("text").attr("class","etq-ink").attr("x",m.l-8).attr("y",c=>y(c)+y.bandwidth()/2+4).attr("text-anchor","end").text(c=>c);
+    s.selectAll("text.v").data(CL).join("text").attr("class","etq").attr("x",c=>x(E.conteo[c])+5).attr("y",c=>y(c)+y.bandwidth()/2+4).text(c=>fmt(E.conteo[c]/tot*100,1)+" %"); }
+  // por zona (100 % apilado)
+  { const w=380,h=220,m={l:62,r:10,t:6,b:24}, s=lienzo("zonas2",w,h);
+    const zs=[...ZONAS].sort((a,b)=>(E.por_zona[b].Alto+E.por_zona[b]["Muy alto"])-(E.por_zona[a].Alto+E.por_zona[a]["Muy alto"]));
+    const y=d3.scaleBand().domain(zs).range([m.t,h-m.b]).padding(.22), x=d3.scaleLinear().domain([0,100]).range([m.l,w-m.r]);
+    eje(s.append("g").attr("transform",`translate(0,${h-m.b})`), d3.axisBottom(x).ticks(4).tickFormat(v=>v+" %"));
+    zs.forEach(z=>{ let acc=0; CL.forEach((c,i)=>{ const v=E.por_zona[z][c];
+      s.append("rect").attr("x",x(acc)).attr("y",y(z)).attr("height",y.bandwidth()).attr("width",Math.max(0,x(acc+v)-x(acc))).attr("fill",C.clases[i]).append("title").text(`${z} · ${c}: ${fmt(v,1)} %`); acc+=v; });
+      s.append("text").attr("class","etq-ink").attr("x",m.l-8).attr("y",y(z)+y.bandwidth()/2+4).attr("text-anchor","end").text(z.replace("Zona ","Z"));
+      const a=E.por_zona[z].Alto+E.por_zona[z]["Muy alto"]; s.append("text").attr("class","etq-fuerte").attr("x",w-m.r-4).attr("y",y(z)+y.bandwidth()/2+4).attr("text-anchor","end").text(fmt(a,1)+" % alto"); }); }
+  // histograma M
+  { const w=380,h=210,m={l:44,r:10,t:8,b:30}, s=lienzo("histM2",w,h), H=E.hist_M;
+    const x=d3.scaleLinear().domain([5.5,7.9]).range([m.l,w-m.r]), y=d3.scaleLog().domain([5,d3.max(H.n)*1.3]).range([h-m.b,m.t]);
+    eje(s.append("g").attr("transform",`translate(${m.l},0)`), d3.axisLeft(y).tickValues([10,100,1000]).tickFormat(d3.format("~s")));
+    eje(s.append("g").attr("transform",`translate(0,${h-m.b})`), d3.axisBottom(x).ticks(5).tickFormat(v=>fmt(v,1)));
+    s.selectAll("rect").data(H.n).join("rect").attr("x",(d,i)=>x(H.bordes[i])+.5).attr("width",(d,i)=>Math.max(0,x(H.bordes[i]+0.1)-x(H.bordes[i])-1))
+      .attr("y",d=>y(Math.max(d,5))).attr("height",d=>h-m.b-y(Math.max(d,5))).attr("fill",C.acc).attr("opacity",.85);
+    s.append("text").attr("class","etq").attr("x",w-m.r).attr("y",h-4).attr("text-anchor","end").text("magnitud"); }
+  // DI por zona
+  { const w=380,h=230,m={l:62,r:12,t:8,b:30}, s=lienzo("di2",w,h);
+    const zs=[...ZONAS].sort((a,b)=>E.di_zona[a][2]-E.di_zona[b][2]);
+    const y=d3.scaleBand().domain(zs).range([m.t,h-m.b]).padding(.35), x=d3.scaleLinear().domain([-3.2,0.8]).range([m.l,w-m.r]);
+    eje(s.append("g").attr("transform",`translate(0,${h-m.b})`), d3.axisBottom(x).ticks(5));
+    s.append("line").attr("x1",x(0)).attr("x2",x(0)).attr("y1",m.t).attr("y2",h-m.b).attr("stroke",css("--n4")).attr("stroke-dasharray","4 3");
+    s.append("text").attr("class","etq").attr("x",x(0)+4).attr("y",m.t+10).text("DI = 1");
+    zs.forEach(z=>{ const q=E.di_zona[z], cy=y(z)+y.bandwidth()/2;
+      s.append("line").attr("x1",x(q[0])).attr("x2",x(q[4])).attr("y1",cy).attr("y2",cy).attr("stroke",C.mute);
+      s.append("rect").attr("x",x(q[1])).attr("width",x(q[3])-x(q[1])).attr("y",y(z)).attr("height",y.bandwidth()).attr("fill",C.acc).attr("opacity",.35).attr("stroke",C.acc);
+      s.append("line").attr("x1",x(q[2])).attr("x2",x(q[2])).attr("y1",y(z)).attr("y2",y(z)+y.bandwidth()).attr("stroke",C.ink).attr("stroke-width",2);
+      s.append("text").attr("class","etq-ink").attr("x",m.l-8).attr("y",cy+4).attr("text-anchor","end").text(z.replace("Zona ","Z")); }); }
+})();
+
+/* ===================== PASO 3 ===================== */
+(function(){
+  const T=S.entrenamiento;
+  d3.select("#grad3").text(`Verificación del gradiente: error ${T.gradiente.toExponential(1)} ✓`);
+  // arquitectura
+  { const w=760,h=272, s=lienzo("arq3",w,h); const capas=[{n:17,t:"17 entradas"}, ...d3.range(8).map(i=>({n:50,t:i===0?"8 capas × 50":""})), {n:4,t:"4 clases"}];
+    const x=d3.scalePoint().domain(d3.range(capas.length)).range([60,w-90]); const vis=n=>Math.min(n,8);
+    const pos=capas.map((c,i)=>d3.range(vis(c.n)).map(j=>[x(i), h/2+(j-(vis(c.n)-1)/2)*22]));
+    for(let i=0;i<capas.length-1;i++) pos[i].forEach(a=>pos[i+1].forEach(b=>s.append("line").attr("x1",a[0]).attr("y1",a[1]).attr("x2",b[0]).attr("y2",b[1]).attr("stroke",C.line).attr("stroke-width",.6)));
+    capas.forEach((c,i)=>{ pos[i].forEach((p,j)=>s.append("circle").attr("cx",p[0]).attr("cy",p[1]).attr("r",6.5)
+        .attr("fill", i===capas.length-1 ? C.clases[j] : (i===0? C.of : C.acc)).attr("stroke",C.bg));
+      if(c.n>8) s.append("text").attr("class","etq").attr("x",x(i)).attr("y",h/2+3.5*22+18).attr("text-anchor","middle").text("⋮");
+      if(c.t) s.append("text").attr("class","etq-ink").attr("x",x(i)).attr("y",22).attr("text-anchor", i===0?"start":(i===capas.length-1?"middle":"start")).attr("dx",i===0?-10:0).text(c.t); });
+    CL.forEach((c,j)=>s.append("text").attr("class","etq-ink").attr("x",x(capas.length-1)+12).attr("y",pos[capas.length-1][j][1]+4).text(c));
+    s.append("text").attr("class","etq").attr("x",(x(1)+x(8))/2).attr("y",h-6).attr("text-anchor","middle").text("cada capa: lineal → SELU → AlphaDropout");
+    s.append("text").attr("class","etq").attr("x",x(0)-10).attr("y",h-6).text("sismo · suelo · edificio"); }
+  // auto-normalización
+  { const w=380,h=230,m={l:52,r:12,t:10,b:30}, s=lienzo("auto3",w,h), A=T.autonorm;
+    const x=d3.scaleLinear().domain([1,32]).range([m.l,w-m.r]), y=d3.scaleLog().domain([1e-10,4]).range([h-m.b,m.t]);
+    eje(s.append("g").attr("transform",`translate(${m.l},0)`), d3.axisLeft(y).tickValues([1e-9,1e-6,1e-3,1]).tickFormat(v=>v===1?"1":"10"+["⁻⁹","⁻⁶","⁻³"][[1e-9,1e-6,1e-3].indexOf(v)]));
+    eje(s.append("g").attr("transform",`translate(0,${h-m.b})`), d3.axisBottom(x).ticks(4));
+    s.append("line").attr("x1",m.l).attr("x2",w-m.r).attr("y1",y(1)).attr("y2",y(1)).attr("stroke",C.mute).attr("stroke-dasharray","3 3");
+    const ln=d3.line().x((d,i)=>x(i+1)).y(d=>y(Math.max(d,1e-10)));
+    [["relu",C.poi],["tanh",C.of],["selu",C.acc]].forEach(([k,c])=>s.append("path").attr("d",ln(A[k])).attr("fill","none").attr("stroke",c).attr("stroke-width",2.5));
+    s.append("text").attr("class","etq").attr("x",w-m.r).attr("y",h-4).attr("text-anchor","end").text("capa"); }
+  // curvas
+  { const w=380,h=230,m={l:44,r:12,t:10,b:30}, s=lienzo("curvas3",w,h), H=T.historias, col=[C.acc,"#e8d3a8",C.of];
+    const x=d3.scaleLinear().domain([1,d3.max(H,hh=>d3.max(hh.epoca))]).range([m.l,w-m.r]);
+    const y=d3.scaleLinear().domain([d3.min(H,hh=>d3.min(hh.f1_val))-0.01,d3.max(H,hh=>d3.max(hh.f1_val))+0.01]).range([h-m.b,m.t]);
+    eje(s.append("g").attr("transform",`translate(${m.l},0)`), d3.axisLeft(y).ticks(4).tickFormat(v=>fmt(v,2)));
+    eje(s.append("g").attr("transform",`translate(0,${h-m.b})`), d3.axisBottom(x).ticks(5));
+    H.forEach((hh,k)=>{ const pts=hh.epoca.map((e,i)=>[e,hh.f1_val[i]]);
+      s.append("path").attr("d",d3.line().x(d=>x(d[0])).y(d=>y(d[1]))(pts)).attr("fill","none").attr("stroke",col[k]).attr("stroke-width",2);
+      const best=pts.reduce((a,b)=>b[1]>a[1]?b:a); s.append("circle").attr("cx",x(best[0])).attr("cy",y(best[1])).attr("r",5).attr("fill",col[k]).attr("stroke",C.bg).attr("stroke-width",2); });
+    s.append("text").attr("class","etq").attr("x",w-m.r).attr("y",h-4).attr("text-anchor","end").text("época");
+    d3.select("#ley3").html(T.semillas.map((sm,k)=>{ const hh=H[k], i=d3.maxIndex(hh.f1_val); return `<span><i style="background:${col[k]}"></i>semilla ${sm}: época ${hh.epoca[i]}, F1 ${fmt(hh.f1_val[i],3)}</span>`; }).join("")); }
+})();
+
+/* ===================== PASO 4 ===================== */
+(function(){
+  const Cm=S.comparacion, mods=["SNN","Bosque aleatorio"], col={"SNN":C.acc,"Bosque aleatorio":C.of};
+  d3.select("#cifras4").html(`<div class="cifra"><b style="color:var(--acc)">${fmt(Cm.SNN.F1_Alto_y_Muy_alto.media,3)}</b><span>F1 Alto y Muy alto · SNN</span></div>
+    <div class="cifra"><b style="color:var(--oficial)">${fmt(Cm["Bosque aleatorio"].F1_Alto_y_Muy_alto.media,3)}</b><span>F1 Alto y Muy alto · bosque</span></div>
+    <div class="cifra"><b>${fmt(Cm.SNN.exactitud.media,2)} / ${fmt(Cm["Bosque aleatorio"].exactitud.media,2)}</b><span>exactitud SNN / bosque</span></div>
+    <div class="cifra"><b>${fmt(Cm.SNN.Brier_alto.media,3)} / ${fmt(Cm["Bosque aleatorio"].Brier_alto.media,3)}</b><span>Brier SNN / bosque (↓ mejor)</span></div>`);
+  { const met=["F1_Bajo","F1_Moderado","F1_Alto","F1_Muy_alto","F1_Alto_y_Muy_alto"], lab=["Bajo","Moderado","Alto","Muy alto","Alto y Muy alto"];
+    const w=760,h=240,m={l:40,r:10,t:14,b:30}, s=lienzo("f14",w,h);
+    const x0=d3.scaleBand().domain(met).range([m.l,w-m.r]).padding(.25), x1=d3.scaleBand().domain(mods).range([0,x0.bandwidth()]).padding(.08), y=d3.scaleLinear().domain([0,1]).range([h-m.b,m.t]);
+    eje(s.append("g").attr("transform",`translate(${m.l},0)`), d3.axisLeft(y).ticks(5).tickFormat(v=>fmt(v,1)));
+    eje(s.append("g").attr("transform",`translate(0,${h-m.b})`), d3.axisBottom(x0).tickFormat((d,i)=>lab[i]));
+    s.append("rect").attr("x",x0("F1_Alto_y_Muy_alto")-6).attr("y",m.t-10).attr("width",x0.bandwidth()+12).attr("height",h-m.b-m.t+10).attr("fill","none").attr("stroke",C.chip).attr("stroke-dasharray","3 3").attr("rx",6);
+    met.forEach(k=>mods.forEach(mo=>{ const v=Cm[mo][k], X=x0(k)+x1(mo);
+      s.append("rect").attr("x",X).attr("width",x1.bandwidth()).attr("y",y(v.media)).attr("height",y(0)-y(v.media)).attr("fill",col[mo]).attr("rx",2);
+      if(v.sd) s.append("line").attr("x1",X+x1.bandwidth()/2).attr("x2",X+x1.bandwidth()/2).attr("y1",y(v.media-v.sd)).attr("y2",y(v.media+v.sd)).attr("stroke",C.ink).attr("stroke-width",1.5);
+      s.append("text").attr("class","etq").attr("x",X+x1.bandwidth()/2).attr("y",y(v.media+(v.sd||0))-5).attr("text-anchor","middle").text(fmt(v.media,2)); })); }
+  { const B=S.bootstrap, w=380,h=220,m={l:36,r:12,t:12,b:30}, s=lienzo("boot4",w,h);
+    const x=d3.scaleLinear().domain([Math.min(-0.01,B.bordes[0]),B.bordes[B.bordes.length-1]]).range([m.l,w-m.r]), y=d3.scaleLinear().domain([0,d3.max(B.hist)*1.15]).range([h-m.b,m.t]);
+    s.append("rect").attr("x",x(B.li)).attr("width",x(B.ls)-x(B.li)).attr("y",m.t).attr("height",h-m.b-m.t).attr("fill",C.acc).attr("opacity",.12);
+    s.selectAll("rect.h").data(B.hist).join("rect").attr("x",(d,i)=>x(B.bordes[i])+.5).attr("width",(d,i)=>Math.max(0,x(B.bordes[i+1])-x(B.bordes[i])-1)).attr("y",d=>y(d)).attr("height",d=>y(0)-y(d)).attr("fill",C.acc);
+    s.append("line").attr("x1",x(0)).attr("x2",x(0)).attr("y1",m.t).attr("y2",h-m.b).attr("stroke",css("--n4")).attr("stroke-width",2);
+    s.append("text").attr("class","etq").attr("x",x(0)+4).attr("y",m.t+10).text("0: sin diferencia");
+    s.append("text").attr("class","etq-ink").attr("x",x((B.li+B.ls)/2)).attr("y",m.t+26).attr("text-anchor","middle").text(`IC 95 %: ${fmt(B.li,3)} a ${fmt(B.ls,3)}`);
+    eje(s.append("g").attr("transform",`translate(0,${h-m.b})`), d3.axisBottom(x).ticks(5).tickFormat(v=>fmt(v,2))); }
+  { const w=380,h=240,m={l:40,r:12,t:10,b:34}, s=lienzo("cal4",w,h);
+    const x=d3.scaleLinear().domain([0,1]).range([m.l,w-m.r]), y=d3.scaleLinear().domain([0,1]).range([h-m.b,m.t]);
+    eje(s.append("g").attr("transform",`translate(${m.l},0)`), d3.axisLeft(y).ticks(5).tickFormat(v=>pct(v)));
+    eje(s.append("g").attr("transform",`translate(0,${h-m.b})`), d3.axisBottom(x).ticks(5).tickFormat(v=>pct(v)));
+    s.append("line").attr("x1",x(0)).attr("y1",y(0)).attr("x2",x(1)).attr("y2",y(1)).attr("stroke",C.mute).attr("stroke-dasharray","4 3");
+    mods.forEach(mo=>{ const P=S.calibracion[mo];
+      s.append("path").attr("d",d3.line().x(d=>x(d.x)).y(d=>y(d.y))(P)).attr("fill","none").attr("stroke",col[mo]).attr("stroke-width",2.5);
+      s.selectAll(null).data(P).join("circle").attr("cx",d=>x(d.x)).attr("cy",d=>y(d.y)).attr("r",3.5).attr("fill",col[mo]); });
+  }
+  const cont=d3.select("#conf4");
+  mods.forEach(mo=>{ const M=S.confusion[mo], div=cont.append("div"); div.append("p").attr("class","lab").style("margin-top","6px").style("color",col[mo]).text(mo);
+    const w=300,h=230,m={l:72,t:8,r:6,b:36}, svg=div.append("svg").attr("viewBox",`0 0 ${w} ${h}`), cs=(w-m.l-m.r)/4, rs=(h-m.t-m.b)/4;
+    M.forEach((fila,i)=>fila.forEach((v,j)=>{ svg.append("rect").attr("x",m.l+j*cs).attr("y",m.t+i*rs).attr("width",cs-2).attr("height",rs-2).attr("rx",3)
+        .attr("fill", i===j ? C.clases[i] : C.bg).attr("fill-opacity", i===j ? 0.25+0.75*v : 1).attr("stroke",C.line);
+      svg.append("text").attr("class", v>.3?"etq-fuerte":"etq").attr("x",m.l+j*cs+cs/2-1).attr("y",m.t+i*rs+rs/2+4).attr("text-anchor","middle").text(fmt(v,2)); }));
+    CL.forEach((c,i)=>{ svg.append("text").attr("class","etq").attr("x",m.l-6).attr("y",m.t+i*rs+rs/2+4).attr("text-anchor","end").text(c);
+      svg.append("text").attr("class","etq").attr("x",m.l+i*cs+cs/2).attr("y",h-m.b+14).attr("text-anchor","middle").text(["Bajo","Mod.","Alto","M. alto"][i]); });
+    svg.append("text").attr("class","etq").attr("x",m.l+2*cs).attr("y",h-2).attr("text-anchor","middle").text("predicha"); });
+})();
+
+/* ===================== PASO 5 · laboratorio de escenarios ===================== */
+const sim = {M:7.4, lat:4.99, lon:-76.29, prof:105, pisos:5, umbral:0.5, preset:0, colorBarrio:"riesgo"};
+(function(){
+  const R=S.eda.rangos, ZCOL=d3.scaleOrdinal(ZONAS, ["#7fb0d9","#e07a5f","#f2cc8f","#c58af9","#81b29a","#e8a0bf"]);
+  /* ---- panel del modelo ---- */
+  const sel=d3.select("#selModelo");
+  function opciones(){ sel.selectAll("option").data(MOD.lista, m=>m.nombre).join("option").attr("value",m=>m.nombre)
+      .text(m=>{ const p=m.parametros||{}; return `${m.nombre}${m.base?"":` · ${p.capas}×${p.ancho}, ${(p.semillas||[]).length} red(es)`}`; });
+    sel.property("value",MOD.activo.nombre); }
+  function panel(){ const m=MOD.activo, k=m.metricas||{}, b=metricasBase(), p=m.parametros||{};
+    const dif=(v,ref,menor)=>{ if(v==null||m.base) return ""; const d=v-ref, mejor=menor? d<0 : d>0; return ` <em style="color:${Math.abs(d)<0.002?"var(--mute)":(mejor?"var(--ok-txt)":"var(--alerta-txt)")}">${d>=0?"+":""}${fmt(d,3)}</em>`; };
+    d3.select("#metModelo").html(`<div class="cifra"><b>${fmt(k.F1_Alto_y_Muy_alto,3)}${dif(k.F1_Alto_y_Muy_alto,b.F1_Alto_y_Muy_alto)}</b><span>F1 Alto y Muy alto (prueba)</span></div>
+      <div class="cifra"><b>${fmt(k.F1_macro,3)}${dif(k.F1_macro,b.F1_macro)}</b><span>F1 macro</span></div>
+      <div class="cifra"><b>${fmt(k.exactitud,3)}${dif(k.exactitud,b.exactitud)}</b><span>exactitud</span></div>
+      <div class="cifra"><b>${fmt(k.Brier_alto,3)}${dif(k.Brier_alto,b.Brier_alto,true)}</b><span>Brier (↓ mejor)</span></div>`);
+    const v=verificar(m), mb=m.metricas_bosque;
+    d3.select("#detModelo").html(`${p.capas} capas × ${p.ancho} neuronas · dropout ${p.dropout} · hasta ${p.epocas} épocas · semillas ${(p.semillas||[]).join(", ")}`
+      + (m.fecha?` · entrenado ${m.fecha}`:"") + (m.segundos?` en ${Math.round(m.segundos)} s`:"")
+      + (mb?` · bosque de referencia: F1 Alto y Muy alto ${fmt(mb.F1_Alto_y_Muy_alto,3)}`:"")
+      + (v!=null?` · <span style="color:${v<0.005?"var(--ok-txt)":"var(--alerta-txt)"}">${v<0.005?"✓ el navegador reproduce a Python":"⚠ difiere de Python en "+fmt(v,3)}</span>`:"")
+      + (m.base?"":" · diferencias frente al modelo del notebook"));
+  }
+  opciones(); panel();
+  sel.on("change",function(){ activarModelo(this.value); });
+  d3.select("#archivoModelo").on("change",function(){ const f=this.files&&this.files[0]; if(!f) return;
+    const lector=new FileReader(); lector.onload=()=>{ try{ const m=JSON.parse(lector.result); m.nombre=m.nombre||f.name.replace(/\.json$/,""); agregarModelo(m,false); opciones(); activarModelo(m.nombre); }
+      catch(e){ d3.select("#detModelo").html(`<span style="color:var(--alerta-txt)">No se pudo cargar «${f.name}»: ${e.message}</span>`); } this.value=""; };
+    lector.readAsText(f); });
+  MOD.oyentes.push(()=>{ opciones(); panel(); actualizar(); });
+
+  /* ---- mapa regional ---- */
+  const reg = mapaRegion("region5",380,400,[-78.6,2.2,-74.9,6.1]);
+  const pathR=d3.geoPath(reg.pr);
+  reg.g.select("g").attr("class","capa-mun");
+  const gMMI=reg.svg.append("g").attr("display","none");
+  gMMI.selectAll("path").data(S.mmi_2026.features).join("path").attr("d",pathR).attr("fill","none").attr("stroke",f=>f.properties.color).attr("stroke-width",1.6).attr("stroke-opacity",.85);
+  gMMI.selectAll("text").data(S.mmi_2026.features).join("text").attr("class","etq-fuerte").style("font-size","10px").each(function(f){
+    const c=f.geometry.coordinates, linea=f.geometry.type==="MultiLineString"?c.reduce((a,b)=>b.length>a.length?b:a):c;
+    const pt=linea[Math.floor(linea.length*0.35)]; const [x,y]=reg.pr(pt); d3.select(this).attr("x",x).attr("y",y).text(fmt(f.properties.mmi,1)); });
+  estrellaCali(reg.svg, reg.pr);
+  const linea = reg.svg.append("line").attr("stroke",css("--alerta-txt")).attr("stroke-dasharray","5 4").attr("stroke-width",1.2);
+  const epi = reg.svg.append("g");
+  epi.append("circle").attr("r",9).attr("fill",css("--n4")).attr("fill-opacity",.35).attr("stroke",css("--alerta-txt")).attr("stroke-width",2);
+  epi.append("circle").attr("r",3).attr("fill",css("--alerta-txt"));
+  reg.svg.on("click",ev=>{ const [x,y]=d3.pointer(ev); const [lo,la]=reg.pr.invert([x,y]); sim.lat=+la.toFixed(3); sim.lon=+lo.toFixed(3); sim.preset=-1; programar(); });
+  function leyendaRegion(){ const mmi=d3.select("#kMMI").property("checked");
+    d3.select("#leyReg5").html(`<span><i style="background:var(--alerta-txt)" class="c"></i>epicentro</span>` + (mmi?`<span>contornos MMI 2026: ${S.mmi_2026.features.map(f=>`<b style="color:${f.properties.color}">${fmt(f.properties.mmi,1)}</b>`).join(" ")}</span>`:"")); }
+
+  /* ---- mapa de barrios ---- */
+  const w=380,h=430, svgC=lienzo("cali5",w,h);
+  const prC=d3.geoMercator().fitExtent([[8,8],[w-8,h-8]], S.comunas), pathC=d3.geoPath(prC);
+  const barrios=svgC.append("g").selectAll("path").data(S.barrios.features).join("path").attr("d",pathC).attr("stroke",C.bg).attr("stroke-width",.35);
+  const tit=barrios.append("title");
+  const gCom=svgC.append("g").attr("pointer-events","none");
+  gCom.selectAll("path").data(S.comunas.features).join("path").attr("d",pathC).attr("fill","none").attr("stroke","#e6edf3").attr("stroke-opacity",.55).attr("stroke-width",.9);
+  const gEst=svgC.append("g").attr("pointer-events","none");
+  gEst.selectAll("g").data(S.zonas).join("g").attr("transform",z=>`translate(${prC([z.lon,z.lat])})`).call(g=>{
+    g.append("circle").attr("r",4).attr("fill",C.ink).attr("stroke",C.bg).attr("stroke-width",1.5);
+    g.append("text").attr("class","etq-fuerte").attr("x",6).attr("y",4).style("font-size","10.5px").attr("class","etq-fuerte zlab"); });
+  function leyendaCali(){ d3.select("#leyCali5").html(sim.colorBarrio==="riesgo"
+      ? `<span><i class="rampa"></i>0 → 100 %</span><span>borde claro: comunas · punto: estaciones</span>`
+      : ZONAS.map(z=>`<span><i style="background:${ZCOL(z)}"></i>${z} · ${NOMBRE[z]}</span>`).join("")); }
+
+  /* ---- barras por microzona ---- */
+  const wb=760,hb=230,mb={l:250,r:16,t:6,b:26}, sb=lienzo("barras5",wb,hb);
+  const yb=d3.scaleBand().domain(ZONAS).range([mb.t,hb-mb.b]).padding(.22), xb=d3.scaleLinear().domain([0,1]).range([mb.l,wb-mb.r]);
+  eje(sb.append("g").attr("transform",`translate(0,${hb-mb.b})`), d3.axisBottom(xb).ticks(5).tickFormat(pct));
+  const filas=sb.append("g").selectAll("g").data(ZONAS).join("g").attr("transform",z=>`translate(0,${yb(z)})`);
+  filas.append("text").attr("class","etq-ink").attr("x",mb.l-8).attr("y",yb.bandwidth()/2+4).attr("text-anchor","end").text(z=>`${z} · ${NOMBRE[z]}`);
+  CL.forEach((c,i)=>filas.append("rect").attr("class","seg"+i).attr("y",0).attr("height",yb.bandwidth()).attr("fill",C.clases[i]));
+  const etqA=filas.append("text").attr("class","etq-fuerte").attr("y",yb.bandwidth()/2+4).attr("text-anchor","end");
+  const umbralL=sb.append("line").attr("y1",mb.t-4).attr("y2",hb-mb.b).attr("stroke",C.ink).attr("stroke-dasharray","4 3");
+  d3.select("#ley5").html(CL.map((c,i)=>`<span><i style="background:${C.clases[i]}"></i>${c}</span>`).join("")+`<span style="color:var(--mute)">· línea: umbral de alerta (sobre P de Alto + Muy alto)</span>`);
+
+  /* ---- barrido de magnitud ---- */
+  const ws=380,hs=250,ms={l:40,r:44,t:10,b:30}, ss=lienzo("barrido5",ws,hs);
+  const xs=d3.scaleLinear().domain([5.5,7.9]).range([ms.l,ws-ms.r]), ys=d3.scaleLinear().domain([0,1]).range([hs-ms.b,ms.t]);
+  eje(ss.append("g").attr("transform",`translate(${ms.l},0)`), d3.axisLeft(ys).ticks(5).tickFormat(pct));
+  eje(ss.append("g").attr("transform",`translate(0,${hs-ms.b})`), d3.axisBottom(xs).ticks(5).tickFormat(v=>fmt(v,1)));
+  const umbralS=ss.append("line").attr("x1",ms.l).attr("x2",ws-ms.r).attr("stroke",C.mute).attr("stroke-dasharray","3 3");
+  const cursor=ss.append("line").attr("y1",ms.t).attr("y2",hs-ms.b).attr("stroke",css("--alerta-txt")).attr("stroke-width",1.5);
+  const lineas=ss.append("g").selectAll("path").data(ZONAS).join("path").attr("fill","none").attr("stroke",z=>ZCOL(z)).attr("stroke-width",2.2);
+  const rotulos=ss.append("g").selectAll("text").data(ZONAS).join("text").attr("class","etq-fuerte").style("font-size","10.5px").attr("x",ws-ms.r+4).text(z=>z.replace("Zona ","Z"));
+  ss.append("text").attr("class","etq").attr("x",ws-ms.r).attr("y",hs-2).attr("text-anchor","end").text("magnitud");
+
+  /* ---- presets y controles ---- */
+  const P=S.escenarios_sim;
+  d3.select("#presets5").selectAll("button").data(P).join("button").attr("class","btn").attr("type","button")
+    .text(d=>d.nombre.replace("Hipotético: ","").replace(" (SGC)","").replace("San José del Palmar","S. J. del Palmar"))
+    .on("click",(ev,d)=>{ Object.assign(sim,{M:d.M,lat:d.lat,lon:d.lon,prof:d.prof,pisos:d.pisos,preset:P.indexOf(d)}); programar(); });
+  [["#sM","M"],["#sH","prof"],["#sP","pisos"],["#sU","umbral"]].forEach(([id,k])=>d3.select(id).on("input",function(){ sim[k]=+this.value; if(k!=="umbral") sim.preset=-1; programar(); }));
+  d3.select("#cRiesgo").on("click",()=>{ sim.colorBarrio="riesgo"; programar(); });
+  d3.select("#cZona").on("click",()=>{ sim.colorBarrio="zona"; programar(); });
+  d3.select("#kComunas").on("change",function(){ gCom.attr("display",this.checked?null:"none"); });
+  d3.select("#kEst").on("change",function(){ gEst.attr("display",this.checked?null:"none"); });
+  d3.select("#kMMI").on("change",function(){ gMMI.attr("display",this.checked?null:"none"); leyendaRegion(); });
+  d3.select("#kMun").on("change",function(){ reg.g.select(".capa-mun").attr("display",this.checked?null:"none"); });
+
+  let pendiente=false, ultimo=null;
+  function programar(){ if(pendiente) return; pendiente=true; requestAnimationFrame(()=>{ pendiente=false; actualizar(); }); }
+  function actualizar(){
+    const m=MOD.activo;
+    d3.select("#sM").property("value",sim.M); d3.select("#sH").property("value",sim.prof); d3.select("#sP").property("value",sim.pisos); d3.select("#sU").property("value",sim.umbral);
+    d3.select("#oM").text(fmt(sim.M,1)); d3.select("#oH").text(sim.prof+" km"); d3.select("#oP").text(sim.pisos); d3.select("#oU").text(pct(sim.umbral));
+    d3.select("#presets5").selectAll("button").attr("aria-pressed",(d,i)=>String(i===sim.preset));
+    d3.select("#cRiesgo").attr("aria-pressed",String(sim.colorBarrio==="riesgo")); d3.select("#cZona").attr("aria-pressed",String(sim.colorBarrio==="zona"));
+    const [ex,ey]=reg.pr([sim.lon,sim.lat]); epi.attr("transform",`translate(${ex},${ey})`);
+    const [cx,cy]=reg.pr([CALI.lon,CALI.lat]); linea.attr("x1",cx).attr("y1",cy).attr("x2",ex).attr("y2",ey);
+    const zr=escenario(sim.M,sim.lat,sim.lon,sim.prof,sim.pisos,m), por=Object.fromEntries(zr.map(r=>[r.zona,r]));
+    const br=predecir(m,sim.M,sim.lat,sim.lon,sim.prof,sim.pisos,PUNTOS_BARRIO);
+    ultimo={zr,br};
+    const dC=haversine(sim.lat,sim.lon,CALI.lat,CALI.lon); d3.select("#dist5").text(`Distancia a Cali: ${Math.round(dC)} km.`);
+    const dmin=d3.min(zr,r=>r.repi), fuera=[];
+    if(sim.M<R.M[0]||sim.M>R.M[1]) fuera.push("magnitud"); if(sim.prof<R.prof[0]||sim.prof>R.prof[1]) fuera.push("profundidad");
+    if(dmin<R.repi[0]||d3.max(zr,r=>r.repi)>R.repi[1]) fuera.push("distancia");
+    d3.select("#aviso5").text(fuera.length?`⚠ Fuera del rango de entrenamiento en ${fuera.join(", ")}: la red extrapola, tómalo con cautela.`
+      : (dmin<R.repi_p1 ? `⚠ Sismo muy cercano: menos del 1 % de los escenarios de entrenamiento están a menos de ${fmt(R.repi_p1,0)} km de una microzona. Resultado poco confiable.` : ""));
+    // barrios
+    barrios.attr("fill",(f,i)=>sim.colorBarrio==="riesgo"?rampa(br[i].alto):ZCOL(f.properties.zona)).attr("fill-opacity",sim.colorBarrio==="riesgo"?0.92:0.75);
+    tit.text((f,i)=>`${f.properties.nombre} · comuna ${f.properties.comuna} · suelo de ${f.properties.zona} (${NOMBRE[f.properties.zona]}, a ${fmt(f.properties.dist_zona_km,1)} km) · P(Alto o Muy alto) ${pct(br[i].alto)}`);
+    gEst.selectAll(".zlab").text(z=>`${z.zona.replace("Zona ","Z")} ${pct(por[z.zona].alto)}`);
+    d3.select("#subCali5").text(sim.colorBarrio==="riesgo"?`P(Alto o Muy alto) · ${S.barrios.features.length} barrios · modelo: ${m.nombre}`:"Microzona cuyo suelo toma cada barrio (por cercanía a las estaciones)");
+    leyendaCali();
+    // resumen
+    const sobre=br.map((r,i)=>[r,S.barrios.features[i].properties]).filter(([r])=>r.alto>=sim.umbral);
+    const comunasS=new Set(sobre.map(([,p])=>p.comuna));
+    const peor=zr.reduce((a,b)=>b.alto>a.alto?b:a);
+    d3.select("#resumen5").html(`<div class="cifra"><b>${sobre.length} <span style="font-size:.8rem;color:var(--mute)">de ${br.length}</span></b><span>barrios con P ≥ ${pct(sim.umbral)}</span></div>
+      <div class="cifra"><b>${comunasS.size} <span style="font-size:.8rem;color:var(--mute)">de ${S.comunas.features.length}</span></b><span>comunas con al menos un barrio en alerta</span></div>
+      <div class="cifra"><b>${peor.zona.replace("Zona ","Z")} · ${pct(peor.alto)}</b><span>microzona más expuesta (${NOMBRE[peor.zona]})</span></div>
+      <div class="cifra"><b>${pct(d3.mean(br,r=>r.alto))}</b><span>P media en los barrios</span></div>`);
+    const top=br.map((r,i)=>[r,S.barrios.features[i].properties]).sort((a,b)=>b[0].alto-a[0].alto).slice(0,8);
+    d3.select("#top5").html(`<thead><tr><th>Barrio · comuna</th><th>Suelo</th><th class="num">P</th></tr></thead><tbody>`+
+      top.map(([r,p])=>`<tr><td class="ajusta">${p.nombre} <span style="color:var(--mute)">· ${p.comuna}</span></td><td>${p.zona.replace("Zona ","Z")}</td><td class="num"><span class="celda" style="background:${rampa(r.alto)}">${pct(r.alto)}</span></td></tr>`).join("")+`</tbody>`);
+    // barras
+    filas.each(function(z){ let acc=0; const p=por[z].p; CL.forEach((c,i)=>{ d3.select(this).select(".seg"+i).attr("x",xb(acc)).attr("width",Math.max(0,xb(acc+p[i])-xb(acc))); acc+=p[i]; }); });
+    etqA.attr("x",wb-mb.r-6).text(z=>pct(por[z].alto));
+    umbralL.attr("x1",xb(1-sim.umbral)).attr("x2",xb(1-sim.umbral));
+    // barrido
+    const Ms=d3.range(5.5,7.91,0.1), curvas=Object.fromEntries(ZONAS.map(z=>[z,[]]));
+    Ms.forEach(Mx=>escenario(Mx,sim.lat,sim.lon,sim.prof,sim.pisos,m).forEach(r=>curvas[r.zona].push([Mx,r.alto])));
+    lineas.attr("d",z=>d3.line().x(d=>xs(d[0])).y(d=>ys(d[1]))(curvas[z]));
+    const fin=ZONAS.map(z=>[z,ys(curvas[z][curvas[z].length-1][1])]).sort((a,b)=>a[1]-b[1]);
+    for(let i=1;i<fin.length;i++) if(fin[i][1]-fin[i-1][1]<11) fin[i][1]=fin[i-1][1]+11;
+    const yfin=Object.fromEntries(fin); rotulos.attr("y",z=>yfin[z]+4).style("fill",z=>ZCOL(z));
+    cursor.attr("x1",xs(sim.M)).attr("x2",xs(sim.M)); umbralS.attr("y1",ys(sim.umbral)).attr("y2",ys(sim.umbral));
+  }
+
+  /* ---- escenarios guardados ---- */
+  const CLAVE="sim_cali_escenarios_v1"; let guardados=[];
+  try{ guardados=JSON.parse(localStorage.getItem(CLAVE)||"[]"); }catch(e){ guardados=[]; }
+  function persistir(){ try{ localStorage.setItem(CLAVE, JSON.stringify(guardados)); }catch(e){} }
+  function tabla(){
+    const t=d3.select("#tablaEsc");
+    if(!guardados.length){ t.html(`<tbody><tr><td style="color:var(--mute);white-space:normal">Aún no hay escenarios. Ajusta el sismo y pulsa «Guardar escenario»: aquí quedan uno al lado del otro, con el modelo que usaste.</td></tr></tbody>`); return; }
+    t.html(`<thead><tr><th>#</th><th>Modelo</th><th class="num">M</th><th class="num">Prof.</th><th class="num">A Cali</th><th class="num">Pisos</th>${ZONAS.map(z=>`<th class="num">${z.replace("Zona ","Z")}</th>`).join("")}<th class="num">Barrios ≥ umbral</th><th></th></tr></thead><tbody>`+
+      guardados.map((g,i)=>`<tr><td>${i+1}</td><td>${g.modelo}</td><td class="num">${fmt(g.M,1)}</td><td class="num">${g.prof} km</td><td class="num">${g.dist} km</td><td class="num">${g.pisos}</td>`+
+        ZONAS.map(z=>`<td class="num"><span class="celda" style="background:${rampa(g.zonas[z])}">${pct(g.zonas[z])}</span></td>`).join("")+
+        `<td class="num">${g.barrios} (≥ ${pct(g.umbral)})</td><td><button class="btn mini" type="button" data-i="${i}">Quitar</button></td></tr>`).join("")+`</tbody>`);
+    t.selectAll("button[data-i]").on("click",function(){ guardados.splice(+this.dataset.i,1); persistir(); tabla(); });
+  }
+  d3.select("#guardar5").on("click",()=>{ if(!ultimo) return;
+    guardados.push({modelo:MOD.activo.nombre, M:sim.M, prof:sim.prof, pisos:sim.pisos, lat:sim.lat, lon:sim.lon, umbral:sim.umbral,
+      dist:Math.round(haversine(sim.lat,sim.lon,CALI.lat,CALI.lon)), zonas:Object.fromEntries(ultimo.zr.map(r=>[r.zona,+r.alto.toFixed(3)])),
+      barrios:ultimo.br.filter(r=>r.alto>=sim.umbral).length});
+    persistir(); tabla(); d3.select("#guardado5").text(`Guardado como escenario ${guardados.length}.`); });
+  d3.select("#limpiar5").on("click",()=>{ guardados=[]; persistir(); tabla(); });
+
+  leyendaRegion(); actualizar(); tabla();
+
+  /* ---- mapa de calor del notebook ---- */
+  { const Z=S.Pz, w=760,h=250,m={l:250,r:10,t:8,b:34}, s=lienzo("calor5",w,h);
+    const x=d3.scaleBand().domain(Z.mbins).range([m.l,w-m.r]).padding(.06), y=d3.scaleBand().domain(Z.zonas).range([m.t,h-m.b]).padding(.08);
+    Z.zonas.forEach((z,i)=>Z.mbins.forEach((b,j)=>{ const v=Z.valores[i][j];
+      s.append("rect").attr("x",x(b)).attr("y",y(z)).attr("width",x.bandwidth()).attr("height",y.bandwidth()).attr("rx",3).attr("fill",rampa(v));
+      s.append("text").attr("class","etq-fuerte").attr("x",x(b)+x.bandwidth()/2).attr("y",y(z)+y.bandwidth()/2+4).attr("text-anchor","middle").text(pct(v)); }));
+    Z.zonas.forEach(z=>s.append("text").attr("class","etq-ink").attr("x",m.l-8).attr("y",y(z)+y.bandwidth()/2+4).attr("text-anchor","end").text(`${z} · ${NOMBRE[z]}`));
+    Z.mbins.forEach(b=>s.append("text").attr("class","etq").attr("x",x(b)+x.bandwidth()/2).attr("y",h-m.b+16).attr("text-anchor","middle").text("M "+b));
+    s.append("text").attr("class","etq").attr("x",w-m.r).attr("y",h-2).attr("text-anchor","end").text("magnitud del sismo intraplaca"); }
+})();
+
+/* ===================== PASO 6 ===================== */
+(function(){
+  const cat=S.catalogo, red=S.red;
+  d3.select("#n6").text(cat.lon.length.toLocaleString("es-CO"));
+  d3.select("#dmed6").text(S.dist_consecutivos.mediana);
+  d3.select("#cifras6").html(`<div class="cifra"><b>${red.nodos.length.toLocaleString("es-CO")}</b><span>nodos (celdas)</span></div>
+    <div class="cifra"><b>${red.enlaces.length.toLocaleString("es-CO")}</b><span>enlaces</span></div>
+    <div class="cifra"><b>${fmt(red.medidas.C,3)}</b><span>agrupamiento C</span></div>
+    <div class="cifra"><b>${fmt(red.medidas.L,2)}</b><span>camino medio L (saltos)</span></div>
+    <div class="cifra"><b>${red.n_comunidades}</b><span>comunidades · modularidad ${fmt(red.modularidad,2)}</span></div>`);
+  const ext=[-84,-6.3,-70.5,6.5];
+  const R=mapaRegion("red6",760,620,ext); const pr=R.pr;
+  const gEpi=R.svg.append("g"), gRed=R.svg.append("g").attr("display","none");
+  const kProf = p => p<=30?0:(p<=100?1:2);
+  const idx=d3.range(cat.lon.length).sort((a,b)=>cat.prof[a]-cat.prof[b]);
+  gEpi.selectAll("circle").data(idx).join("circle").attr("cx",i=>pr([cat.lon[i],cat.lat[i]])[0]).attr("cy",i=>pr([cat.lon[i],cat.lat[i]])[1])
+    .attr("r",i=>1.2+Math.max(0,cat.M[i]-4)*1.6).attr("fill",i=>C.prof[kProf(cat.prof[i])]).attr("fill-opacity",.55);
+  const pn=red.nodos.map(n=>pr([n.lon,n.lat]));
+  gRed.append("path").attr("d",red.enlaces.map(([a,b])=>`M${pn[a][0].toFixed(1)},${pn[a][1].toFixed(1)}L${pn[b][0].toFixed(1)},${pn[b][1].toFixed(1)}`).join(""))
+    .attr("stroke",C.soft||"#b6c4d1").attr("stroke-opacity",.07).attr("stroke-width",.7).attr("fill","none");
+  const comCol=d3.scaleOrdinal(d3.schemeTableau10);
+  const ord=d3.range(red.nodos.length).sort((a,b)=>red.nodos[a].btw-red.nodos[b].btw);
+  gRed.selectAll("circle").data(ord).join("circle").attr("cx",i=>pn[i][0]).attr("cy",i=>pn[i][1]).attr("r",i=>2+Math.sqrt(red.nodos[i].btw)*42)
+    .attr("fill",i=>comCol(red.nodos[i].com)).attr("fill-opacity",.85).attr("stroke",C.bg).attr("stroke-width",.6)
+    .append("title").text(i=>{const n=red.nodos[i]; return `Celda ${n.id} · profundidad ${["≤30","30–100",">100"][n.k-1]} km · grado ${n.grado} · intermediación ${fmt(n.btw,4)}`;});
+  estrellaCali(R.svg, pr, 13);
+  const leyEpi=`<span><i class="c" style="background:${C.prof[0]}"></i>≤ 30 km</span><span><i class="c" style="background:${C.prof[1]}"></i>30–100 km</span><span><i class="c" style="background:${C.prof[2]}"></i>> 100 km (intraplaca profundo)</span><span>tamaño: magnitud</span>`;
+  const leyRed=`<span>color: comunidad</span><span>tamaño: intermediación (celdas puente)</span><span>líneas: sismos consecutivos</span>`;
+  function capa(red_){ gEpi.attr("display",red_?"none":null); gRed.attr("display",red_?null:"none");
+    d3.select("#b6a").attr("aria-pressed",String(!red_)); d3.select("#b6b").attr("aria-pressed",String(red_));
+    d3.select("#t6").text(red_?"Red sísmica de pequeño mundo (celdas de 28 km)":"Epicentros (1977–2021)");
+    d3.select("#s6").text(red_?`${red.nodos.length} nodos · ${red.enlaces.length} enlaces · ${red.n_comunidades} comunidades`:"Color: profundidad · contorno: Valle del Cauca");
+    d3.select("#ley6").html(red_?leyRed:leyEpi); }
+  d3.select("#b6a").on("click",()=>capa(false)); d3.select("#b6b").on("click",()=>capa(true)); capa(false);
+  // S
+  { const T=S.indice_S, w=380,h=220,m={l:36,r:10,t:16,b:30}, s=lienzo("S6",w,h);
+    const x=d3.scaleBand().domain(T.map(d=>d.celda_km+" km")).range([m.l,w-m.r]).padding(.35), y=d3.scaleLinear().domain([0,14]).range([h-m.b,m.t]);
+    eje(s.append("g").attr("transform",`translate(${m.l},0)`), d3.axisLeft(y).ticks(5));
+    eje(s.append("g").attr("transform",`translate(0,${h-m.b})`), d3.axisBottom(x));
+    s.selectAll("rect").data(T).join("rect").attr("x",d=>x(d.celda_km+" km")).attr("width",x.bandwidth()).attr("y",d=>y(d.S)).attr("height",d=>y(0)-y(d.S)).attr("fill",C.acc).attr("rx",3);
+    s.selectAll("text.v").data(T).join("text").attr("class","etq-ink").attr("x",d=>x(d.celda_km+" km")+x.bandwidth()/2).attr("y",d=>y(d.S)-5).attr("text-anchor","middle").text(d=>"S = "+fmt(d.S,1));
+    s.append("line").attr("x1",m.l).attr("x2",w-m.r).attr("y1",y(1)).attr("y2",y(1)).attr("stroke",C.ink).attr("stroke-dasharray","4 3");
+    s.append("text").attr("class","etq").attr("x",w-m.r).attr("y",y(1)-4).attr("text-anchor","end").text("S = 1"); }
+  // GR
+  { const g=S.gr, w=380,h=220,m={l:44,r:12,t:10,b:30}, s=lienzo("gr6",w,h);
+    const x=d3.scaleLinear().domain([4,d3.max(g.grid)]).range([m.l,w-m.r]), y=d3.scaleLog().domain([0.8,d3.max(g.N)*1.4]).range([h-m.b,m.t]);
+    eje(s.append("g").attr("transform",`translate(${m.l},0)`), d3.axisLeft(y).ticks(4,"~s"));
+    eje(s.append("g").attr("transform",`translate(0,${h-m.b})`), d3.axisBottom(x).ticks(5).tickFormat(v=>fmt(v,0)));
+    s.selectAll("circle").data(g.grid.map((v,i)=>[v,g.N[i]]).filter(d=>d[1]>0)).join("circle").attr("cx",d=>x(d[0])).attr("cy",d=>y(d[1])).attr("r",2.6).attr("fill",C.soft||"#b6c4d1");
+    const xs=d3.range(g.mc,d3.max(g.grid)+0.01,0.1); s.append("path").attr("d",d3.line().x(v=>x(v)).y(v=>y(Math.max(0.8,10**(g.a-g.b*v))))(xs)).attr("stroke",C.acc).attr("stroke-width",2.5).attr("fill","none");
+    s.append("line").attr("x1",x(g.mc)).attr("x2",x(g.mc)).attr("y1",m.t).attr("y2",h-m.b).attr("stroke",C.mute).attr("stroke-dasharray","3 3");
+    s.append("text").attr("class","etq").attr("x",x(g.mc)+4).attr("y",h-m.b-6).text("Mc = "+fmt(g.mc,1));
+    s.append("text").attr("class","etq-ink").attr("x",w-m.r).attr("y",m.t+12).attr("text-anchor","end").text(`b = ${fmt(g.b,2)} (Colombia: 0,92)`); }
+  // pregunta 1
+  { const Q=S.pregunta1, gens=[["Caminata aleatoria (red)",C.acc,"Caminata"],["Poisson independiente",C.poi,"Poisson"],["Nulo de la clase (tiempos barajados)",C.nulo,"Nulo"]];
+    const mets=[["S","Índice S",false],["CV_tiempos","CV de tiempos entre sismos",false],["KS_grado","KS de grados (↓ mejor)",true],["KS_tiempos","KS de tiempos (↓ mejor)",true]];
+    const cont=d3.select("#p1_6");
+    mets.forEach(([k,t,ks])=>{ const div=cont.append("div"); div.append("p").attr("class","lab").style("margin-top","6px").text(t);
+      const w=330,h=150,m={l:70,r:12,t:6,b:24}, s=div.append("svg").attr("viewBox",`0 0 ${w} ${h}`);
+      const vals=gens.flatMap(g=>Q.replicas[g[0]][k]); const obs=Q.observado[k];
+      const x=d3.scaleLinear().domain(d3.extent(ks?[0,...vals]:[...vals,obs])).nice().range([m.l,w-m.r]), y=d3.scaleBand().domain(gens.map(g=>g[2])).range([m.t,h-m.b]).padding(.3);
+      eje(s.append("g").attr("transform",`translate(0,${h-m.b})`), d3.axisBottom(x).ticks(4).tickFormat(v=>fmt(v,ks?2:1)));
+      if(!ks){ s.append("line").attr("x1",x(obs)).attr("x2",x(obs)).attr("y1",m.t).attr("y2",h-m.b).attr("stroke",css("--alerta-txt")).attr("stroke-width",2).attr("stroke-dasharray","5 3");
+        s.append("text").attr("class","etq").attr("x",x(obs)+4).attr("y",m.t+8).text("observado "+fmt(obs,2)); }
+      gens.forEach(([g,c,l])=>{ const v=Q.replicas[g][k], cy=y(l)+y.bandwidth()/2, mu=d3.mean(v);
+        s.append("text").attr("class","etq-ink").attr("x",m.l-8).attr("y",cy+4).attr("text-anchor","end").text(l);
+        s.selectAll(null).data(v).join("circle").attr("cx",d=>x(d)).attr("cy",(d,i)=>cy+((i%5)-2)*2.6).attr("r",2.6).attr("fill",c).attr("fill-opacity",.6);
+        s.append("line").attr("x1",x(mu)).attr("x2",x(mu)).attr("y1",cy-9).attr("y2",cy+9).attr("stroke",C.ink).attr("stroke-width",2.5); }); }); }
+})();
+
+/* ===================== PASO 7 · caminata evaluada en vivo con el modelo activo ===================== */
+(function(){
+  const D=S.demo, red=S.red, zonas=ZONAS;
+  const ext=[-84,-6.3,-70.5,6.5];
+  const R=mapaRegion("red7",760,560,ext); const pr=R.pr;
+  const pn=red.nodos.map(n=>pr([n.lon,n.lat]));
+  R.svg.append("path").attr("d",red.enlaces.map(([a,b])=>`M${pn[a][0].toFixed(1)},${pn[a][1].toFixed(1)}L${pn[b][0].toFixed(1)},${pn[b][1].toFixed(1)}`).join(""))
+    .attr("stroke","#b6c4d1").attr("stroke-opacity",.025).attr("fill","none");
+  R.svg.append("g").selectAll("circle").data(red.nodos).join("circle").attr("cx",(n,i)=>pn[i][0]).attr("cy",(n,i)=>pn[i][1]).attr("r",1.4).attr("fill",C.chip);
+  estrellaCali(R.svg, pr, 13);
+  const gTrazo=R.svg.append("g"), gPts=R.svg.append("g"), gAct=R.svg.append("g");
+  // Cali por barrios
+  const w7=380,h7=400, sc=lienzo("cali7",w7,h7), prC=d3.geoMercator().fitExtent([[8,8],[w7-8,h7-8]], S.comunas), pathC=d3.geoPath(prC);
+  const barrios=sc.append("g").selectAll("path").data(S.barrios.features).join("path").attr("d",pathC).attr("fill",C.card).attr("stroke",C.bg).attr("stroke-width",.35);
+  sc.append("g").selectAll("path").data(S.comunas.features).join("path").attr("d",pathC).attr("fill","none").attr("stroke","#e6edf3").attr("stroke-opacity",.45).attr("stroke-width",.8);
+  const zlab=sc.append("g").selectAll("text").data(S.zonas).join("text").attr("class","etq-fuerte").style("font-size","10.5px")
+    .attr("x",z=>prC([z.lon,z.lat])[0]).attr("y",z=>prC([z.lon,z.lat])[1]).attr("text-anchor","middle");
+  // acumulado
+  const w=380,h=300,m={l:62,r:44,t:8,b:26}, sa=lienzo("acum7",w,h);
+  const orden=Object.keys(S.G_tabla);
+  const y=d3.scaleBand().domain(orden).range([m.t,h-m.b]).padding(.28), x=d3.scaleLinear().domain([0,.6]).range([m.l,w-m.r]);
+  eje(sa.append("g").attr("transform",`translate(0,${h-m.b})`), d3.axisBottom(x).ticks(4).tickFormat(pct));
+  const barras=sa.append("g").selectAll("rect").data(orden).join("rect").attr("x",m.l).attr("y",z=>y(z)).attr("height",y.bandwidth()).attr("rx",3).attr("width",0);
+  const vals=sa.append("g").selectAll("text").data(orden).join("text").attr("class","etq").attr("y",z=>y(z)+y.bandwidth()/2+4);
+  const marcas=sa.append("g").selectAll("line").data(orden).join("line").attr("y1",z=>y(z)-3).attr("y2",z=>y(z)+y.bandwidth()+3).attr("stroke",C.ink).attr("stroke-width",2);
+  sa.append("g").selectAll("text").data(orden).join("text").attr("class","etq-ink").attr("x",m.l-8).attr("y",z=>y(z)+y.bandwidth()/2+4).attr("text-anchor","end").text(z=>z.replace("Zona ","Z"));
+  // tabla de referencia
+  const t=d3.select("#tabla7");
+  t.append("thead").html(`<tr><th>Microzona</th><th class="num">Caminata</th><th class="num">Poisson</th></tr>`);
+  t.append("tbody").selectAll("tr").data(orden).join("tr").html(z=>{ const g=S.G_tabla[z]; return `<td>${z} · ${NOMBRE[z]}</td><td class="num ${g.caminata>=g.poisson?"gana":""}">${fmt(g.caminata,1)} %</td><td class="num ${g.poisson>g.caminata?"gana":""}">${fmt(g.poisson,1)} %</td>`; });
+  t.append("tfoot").html(`<tr><td style="color:var(--mute);white-space:normal">Sismos intraplaca con M 5,5–7,9 (antes de filtrar por distancia; llegan a la red los que quedan a menos de 448 km de Cali)</td><td class="num" style="color:var(--mute)">${S.G_n["Caminata aleatoria"].toLocaleString("es-CO")}</td><td class="num" style="color:var(--mute)">${S.G_n["Poisson independiente"].toLocaleString("es-CO")}</td></tr>`);
+
+  const st={gen:"caminata", i:-1, suma:{}, n:0, ultimo:null, timer:null, rastro:[], mmin:5.5, pisos:5};
+  const prof = p => p.k===2 ? 65 : 150;
+  const elegible = p => !!p.p && p.M >= st.mmin;
+  function motivo(p){ if(p.M<5.5) return "M < 5,5: no llega a la red"; if(p.k===1) return "superficial (≤ 30 km): fuera del modelo intraplaca";
+    if(p.M>7.9) return "M > 7,9: fuera de rango"; if(p.p && p.M<st.mmin) return `M < ${fmt(st.mmin,1)} (mínima elegida)`; return "distancia fuera de rango"; }
+  function reiniciar(){ st.i=-1; st.suma=Object.fromEntries(zonas.map(z=>[z,0])); st.n=0; st.ultimo=null; st.rastro=[]; gTrazo.selectAll("*").remove(); gPts.selectAll("*").remove(); gAct.selectAll("*").remove();
+    d3.select("#reg7").html(""); }
+  function pintar(){
+    const seq=D[st.gen], col=st.gen==="caminata"?C.acc:C.poi, ult=st.ultimo;
+    if(ult){ const br=predecir(MOD.activo, ult.M, ult.lat, ult.lon, prof(ult), st.pisos, PUNTOS_BARRIO);
+      barrios.attr("fill",(f,i)=>rampa(br[i].alto)); zlab.text((z,i)=>`${z.zona.replace("Zona ","Z")} ${pct(ult.alto[i])}`); }
+    else { barrios.attr("fill",C.card); zlab.text(z=>z.zona.replace("Zona ","Z")); }
+    d3.select("#s7").text(ult?`Paso ${ult.paso.toLocaleString("es-CO")} · M ${fmt(ult.M,1)} · ${ult.k===2?"30–100":"> 100"} km de profundidad · ${Math.round(haversine(ult.lat,ult.lon,CALI.lat,CALI.lon))} km de Cali · ${st.pisos} pisos`:"Aún no ha llegado ningún sismo a la red");
+    barras.attr("fill",col).attr("width",z=>st.n? x(Math.min(.6,st.suma[z]/st.n))-m.l : 0);
+    vals.attr("x",z=>(st.n? x(Math.min(.6,st.suma[z]/st.n)) : m.l)+5).text(z=>st.n?pct(st.suma[z]/st.n):"");
+    marcas.attr("x1",z=>x(S.G_tabla[z][st.gen]/100)).attr("x2",z=>x(S.G_tabla[z][st.gen]/100));
+    d3.select("#cifras7").html(`<div class="cifra"><b>${(st.i+1).toLocaleString("es-CO")}</b><span>de ${seq.length.toLocaleString("es-CO")} pasos</span></div>
+      <div class="cifra"><b style="color:${col}">${st.n}</b><span>sismos evaluados por la red</span></div>`);
+    d3.select("#mod7").html(`Modelo activo: <b>${MOD.activo.nombre}</b> · se cambia en el paso 5`);
+  }
+  function avanzar(dibujar=true){
+    const seq=D[st.gen]; if(st.i>=seq.length-1){ parar(); return false; }
+    st.i++; const p=seq[st.i], [px,py]=pr([p.lon,p.lat]);
+    st.rastro.push([px,py]); if(st.rastro.length>25) st.rastro.shift();
+    const ok=elegible(p); let linea;
+    if(ok){ const alto=predecir(MOD.activo, p.M, p.lat, p.lon, prof(p), st.pisos, PUNTOS_ZONA).map(r=>r.alto);
+      st.n++; zonas.forEach((z,k)=>st.suma[z]+=alto[k]); st.ultimo={...p, alto, paso:st.i+1};
+      gPts.append("circle").attr("cx",px).attr("cy",py).attr("r",3+(p.M-5.5)*3).attr("fill",rampa(d3.max(alto))).attr("stroke",C.ink).attr("stroke-width",1);
+      linea=`<span class="ev">#${st.i+1} · M ${fmt(p.M,1)} · ${Math.round(haversine(p.lat,p.lon,CALI.lat,CALI.lon))} km de Cali → Z3 ${pct(alto[zonas.indexOf("Zona 3")])}, Z1 ${pct(alto[zonas.indexOf("Zona 1")])}</span>`; }
+    else linea=`<span class="fuera">#${st.i+1} · M ${fmt(p.M,1)} · ${motivo(p)}</span>`;
+    if(dibujar){
+      gTrazo.selectAll("*").remove();
+      for(let j=1;j<st.rastro.length;j++) gTrazo.append("line").attr("x1",st.rastro[j-1][0]).attr("y1",st.rastro[j-1][1]).attr("x2",st.rastro[j][0]).attr("y2",st.rastro[j][1])
+        .attr("stroke",st.gen==="caminata"?C.acc:C.poi).attr("stroke-opacity",0.1+0.8*j/st.rastro.length).attr("stroke-width",1.4);
+      gAct.selectAll("*").remove();
+      gAct.append("circle").attr("cx",px).attr("cy",py).attr("r",4+Math.max(0,p.M-4)*2.4).attr("fill","none").attr("stroke",C.ink).attr("stroke-width",2);
+      const reg=d3.select("#reg7"); reg.insert("div",":first-child").html(linea);
+      const hijos=reg.selectAll("div").nodes(); if(hijos.length>6) hijos.slice(6).forEach(n=>n.remove()); }
+    return ok;
+  }
+  function tic(){ const k=+d3.select("#vel7").property("value"); for(let j=0;j<Math.ceil(k/20);j++){ if(st.i>=D[st.gen].length-1){ parar(); break; } avanzar(); } pintar(); }
+  function intervalo(){ const k=+d3.select("#vel7").property("value"); return Math.max(16, 1000/Math.min(k,20)); }
+  function reproducir(){ if(st.timer) return parar(); const reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    d3.select("#play7").text("❚❚ Pausar"); st.timer=setInterval(tic, reduce?400:intervalo()); }
+  function parar(){ clearInterval(st.timer); st.timer=null; d3.select("#play7").text("▶ Reproducir"); }
+  function arrancar(){ parar(); reiniciar(); const seq=D[st.gen]; while(st.i<seq.length-1){ if(avanzar() && d3.max(st.ultimo.alto)>=0.25) break; } pintar(); }
+  d3.select("#play7").on("click",reproducir);
+  d3.select("#paso7").on("click",()=>{ parar(); avanzar(); pintar(); });
+  d3.select("#salto7").on("click",()=>{ parar(); const seq=D[st.gen]; while(st.i<seq.length-1){ if(avanzar()) break; } pintar(); });
+  d3.select("#todo7").on("click",()=>{ parar(); const seq=D[st.gen]; while(st.i<seq.length-2) avanzar(false); avanzar(true); pintar(); });
+  d3.select("#reini7").on("click",()=>{ parar(); reiniciar(); pintar(); });
+  d3.select("#vel7").on("input",function(){ d3.select("#ovel7").text(this.value+" /s"); if(st.timer){ clearInterval(st.timer); st.timer=setInterval(tic,intervalo()); } });
+  d3.select("#mmin7").on("input",function(){ st.mmin=+this.value; d3.select("#omin7").text(fmt(st.mmin,1)); arrancar(); });
+  d3.select("#pisos7").on("input",function(){ st.pisos=+this.value; d3.select("#opisos7").text(st.pisos); arrancar(); });
+  d3.select("#ovel7").text(d3.select("#vel7").property("value")+" /s"); d3.select("#omin7").text("5,5"); d3.select("#opisos7").text("5");
+  function generador(g){ st.gen=g; d3.select("#g7a").attr("aria-pressed",String(g==="caminata")); d3.select("#g7b").attr("aria-pressed",String(g==="poisson"));
+    d3.select("#t7").text(g==="caminata"?"Recorrido de la caminata aleatoria":"Recorrido del generador de Poisson"); arrancar(); }
+  d3.select("#g7a").on("click",()=>generador("caminata")); d3.select("#g7b").on("click",()=>generador("poisson"));
+  MOD.oyentes.push(()=>arrancar());
+  arrancar();
+})();
+
+/* ---------- navegación: paso activo ---------- */
+(function(){
+  const enlaces=[...document.querySelectorAll("#nav a")], secs=enlaces.map(a=>document.querySelector(a.getAttribute("href")));
+  const io=new IntersectionObserver(ents=>{ ents.forEach(e=>{ if(e.isIntersecting){ const id="#"+e.target.id;
+      enlaces.forEach(a=>{ const on=a.getAttribute("href")===id; a.classList.toggle("on",on); if(on){ a.setAttribute("aria-current","step"); a.scrollIntoView({block:"nearest",inline:"nearest"}); } else a.removeAttribute("aria-current"); }); } }); },
+    {rootMargin:"-45% 0px -50% 0px"});
+  secs.forEach(s=>s&&io.observe(s)); enlaces[0].classList.add("on");
+})();
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,173 @@
+{
+ "type": "FeatureCollection",
+ "name": "zonificacion_cali_snn",
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -76.552635,
+     3.408836
+    ]
+   },
+   "properties": {
+    "zona": "Zona 3",
+    "nombre": "Piedemonte",
+    "T0_min": 0.6,
+    "T0_max": 1.2,
+    "esp_terciario_m": 300.0,
+    "esp_basamento_m": 1000.0,
+    "estaciones": "RAC03",
+    "pga_2026_g": 0.29,
+    "clase_observada_2026": "Muy alto",
+    "p_alto_escenario_2026": 0.951,
+    "p_alto_M5.5_6.0": 0.2443,
+    "p_alto_M6.0_6.5": 0.4841,
+    "p_alto_M6.5_7.0": 0.7384,
+    "p_alto_M7.0_7.5": 0.9041,
+    "p_alto_M7.5_7.9": 0.9512
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -76.544975,
+     3.426428
+    ]
+   },
+   "properties": {
+    "zona": "Zona 4C",
+    "nombre": "Abanico de Cañaveralejo",
+    "T0_min": 1.5,
+    "T0_max": 2.0,
+    "esp_terciario_m": 600.0,
+    "esp_basamento_m": 1200.0,
+    "estaciones": "IMBA",
+    "pga_2026_g": 0.19,
+    "clase_observada_2026": "Alto",
+    "p_alto_escenario_2026": 0.86,
+    "p_alto_M5.5_6.0": 0.1646,
+    "p_alto_M6.0_6.5": 0.3537,
+    "p_alto_M6.5_7.0": 0.6173,
+    "p_alto_M7.0_7.5": 0.823,
+    "p_alto_M7.5_7.9": 0.9361
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -76.480659,
+     3.446248
+    ]
+   },
+   "properties": {
+    "zona": "Zona 6",
+    "nombre": "Llanura aluvial",
+    "T0_min": 1.4,
+    "T0_max": 1.75,
+    "esp_terciario_m": 1100.0,
+    "esp_basamento_m": 1900.0,
+    "estaciones": "COALA",
+    "pga_2026_g": 0.17,
+    "clase_observada_2026": "Alto",
+    "p_alto_escenario_2026": 0.847,
+    "p_alto_M5.5_6.0": 0.1506,
+    "p_alto_M6.0_6.5": 0.3234,
+    "p_alto_M6.5_7.0": 0.5958,
+    "p_alto_M7.0_7.5": 0.7504,
+    "p_alto_M7.5_7.9": 0.9163
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -76.530362,
+     3.46049
+    ]
+   },
+   "properties": {
+    "zona": "Zona 4A",
+    "nombre": "Abanico medio",
+    "T0_min": 1.0,
+    "T0_max": 1.3,
+    "esp_terciario_m": 400.0,
+    "esp_basamento_m": 1200.0,
+    "estaciones": "CLOCC",
+    "pga_2026_g": 0.12,
+    "clase_observada_2026": "Moderado",
+    "p_alto_escenario_2026": 0.73,
+    "p_alto_M5.5_6.0": 0.0539,
+    "p_alto_M6.0_6.5": 0.1634,
+    "p_alto_M6.5_7.0": 0.4034,
+    "p_alto_M7.0_7.5": 0.6116,
+    "p_alto_M7.5_7.9": 0.883
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -76.523937,
+     3.370716
+    ]
+   },
+   "properties": {
+    "zona": "Zona 4D",
+    "nombre": "Abanico de Meléndez y Lili",
+    "T0_min": 0.5,
+    "T0_max": 1.3,
+    "esp_terciario_m": 150.0,
+    "esp_basamento_m": 600.0,
+    "estaciones": "NOVA, JARC",
+    "pga_2026_g": 0.1,
+    "clase_observada_2026": "Alto / Moderado",
+    "p_alto_escenario_2026": 0.624,
+    "p_alto_M5.5_6.0": 0.0539,
+    "p_alto_M6.0_6.5": 0.1643,
+    "p_alto_M6.5_7.0": 0.3985,
+    "p_alto_M7.0_7.5": 0.6079,
+    "p_alto_M7.5_7.9": 0.7697
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -76.557669,
+     3.446993
+    ]
+   },
+   "properties": {
+    "zona": "Zona 1",
+    "nombre": "Cerros (roca)",
+    "T0_min": 0.2,
+    "T0_max": 0.3,
+    "esp_terciario_m": 0.0,
+    "esp_basamento_m": 0.0,
+    "estaciones": "SOLEV",
+    "pga_2026_g": 0.04,
+    "clase_observada_2026": "Bajo",
+    "p_alto_escenario_2026": 0.167,
+    "p_alto_M5.5_6.0": 0.0042,
+    "p_alto_M6.0_6.5": 0.0145,
+    "p_alto_M6.5_7.0": 0.0584,
+    "p_alto_M7.0_7.5": 0.2004,
+    "p_alto_M7.5_7.9": 0.3434
+   }
+  }
+ ],
+ "metadata": {
+  "modelo": "SNN ensamble 3 semillas, ancho 50, profundidad 8",
+  "edificios": "4 a 7 pisos",
+  "advertencia": "Ejercicio académico con escenarios simulados; puntos = ubicación de estaciones, no polígonos de microzona."
+ }
+}

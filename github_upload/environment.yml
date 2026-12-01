@@ -1,0 +1,23 @@
+# Entorno conda para el modelo de zonificación sísmica de Cali
+#   conda env create -f environment.yml
+#   conda activate zonificacion-cali
+# En VS Code: Ctrl+Shift+P → "Python: Select Interpreter" → zonificacion-cali
+name: zonificacion-cali
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - numpy
+  - pandas
+  - matplotlib
+  - networkx
+  - scipy
+  - scikit-learn
+  - geopandas          # opcional: lectura de comunas/municipios como GeoDataFrame
+  - ipykernel          # kernel para el notebook y la ventana interactiva de VS Code
+  - jupyter
+  - pip
+  # Opcional (chunk C y generar_escenarios.py): GMPE de OpenQuake.
+  # Descomentar las dos líneas siguientes o instalar después con:  pip install openquake.engine
+  # - pip:
+  #     - openquake.engine

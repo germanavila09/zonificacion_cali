@@ -1,0 +1,5 @@
+,exactitud,exactitud,F1_macro,F1_macro,F1_Bajo,F1_Bajo,F1_Moderado,F1_Moderado,F1_Alto,F1_Alto,F1_Muy_alto,F1_Muy_alto,F1_Alto_y_Muy_alto,F1_Alto_y_Muy_alto,Brier_alto,Brier_alto
+,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std
+modelo,,,,,,,,,,,,,,,,
+Bosque aleatorio,0.76,0.0,0.493,0.003,0.894,0.0,0.327,0.003,0.263,0.006,0.489,0.005,0.376,0.006,0.069,0.0
+SNN,0.694,0.017,0.5,0.009,0.842,0.011,0.315,0.033,0.297,0.014,0.545,0.005,0.421,0.005,0.079,0.008

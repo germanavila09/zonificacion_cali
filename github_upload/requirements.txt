@@ -1,0 +1,9 @@
+numpy>=1.24
+pandas>=2.0
+matplotlib>=3.7
+networkx>=3.1
+scipy>=1.10
+scikit-learn>=1.3
+geopandas>=0.14      # solo para el mapa base de comunas (opcional)
+ipykernel            # ventana interactiva de VS Code
+# openquake.engine   # opcional: chunk C y generar_escenarios.py (Python 3.10–3.12)

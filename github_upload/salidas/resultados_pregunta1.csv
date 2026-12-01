@@ -1,0 +1,7 @@
+,C,C,L,L,S,S,rho_intermediacion,rho_intermediacion,KS_grado,KS_grado,CV_tiempos,CV_tiempos,KS_tiempos,KS_tiempos,b,b
+,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std
+modelo,,,,,,,,,,,,,,,,
+Caminata aleatoria (red),0.025,0.005,5.31,0.156,6.233,2.382,0.214,0.034,0.082,0.011,1.271,0.034,0.115,0.009,0.78,0.023
+Nulo de la clase (tiempos barajados),0.014,0.004,4.591,0.07,3.608,1.288,0.221,0.041,0.023,0.004,1.299,0.03,0.111,0.012,0.784,0.014
+Poisson independiente,0.022,0.005,4.098,0.061,3.884,1.164,0.198,0.04,0.14,0.023,1.008,0.035,0.176,0.013,0.778,0.022
+Observado 2009–2021,0.029,0.0,4.754,0.0,6.564,0.0,1.0,0.0,0.0,0.0,1.155,0.0,0.0,0.0,0.966,0.0

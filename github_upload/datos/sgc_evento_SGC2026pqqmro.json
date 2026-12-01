@@ -1,0 +1,126 @@
+{
+  "id_sgc": "SGC2026pqqmro",
+  "id_usgs": "us6000tjl2",
+  "fuente": "Servicio Geológico Colombiano, https://www.sgc.gov.co/detallesismo/SGC2026pqqmro/resumen",
+  "consultado": "2026-11-23",
+  "origen": {
+    "hora_local": "2026-08-10 07:34:27",
+    "hora_utc": "2026-08-10 12:34:27",
+    "lat": 4.99,
+    "lon": -76.29,
+    "incertidumbre_horizontal_km": [
+      1.5,
+      1.9
+    ],
+    "profundidad_km": 105,
+    "incertidumbre_profundidad_km": 3,
+    "magnitud": 7.4,
+    "estaciones": 125,
+    "fases": 227,
+    "gap_azimutal_grados": 53.6,
+    "rms_s": 1.3,
+    "estado": "Manual",
+    "ultima_actualizacion_utc": "2026-10-14 20:45:57",
+    "region": "San José del Palmar - Chocó, Colombia",
+    "municipios_cercanos": "San José Del Palmar (Chocó) a 12 km, El Cairo (Valle Del Cauca) a 26 km, El Águila (Valle Del Cauca) a 29 km"
+  },
+  "reportes_sismo_sentido": 21919,
+  "pga_maxima_cms2": 422.65,
+  "pga_maxima_estacion": "CM.FLND.10 (Filandia, Quindío), 133 km hipocentral",
+  "tensor_momento": {
+    "SCMTV": {
+      "centroide_lat": 4.99,
+      "centroide_lon": -76.29,
+      "M0_Nm": 1.6924e+20,
+      "Mw": 7.4,
+      "profundidad_km": 105,
+      "planos_nodales": [
+        {
+          "strike": 125,
+          "dip": 44,
+          "rake": 162
+        },
+        {
+          "strike": 228,
+          "dip": 78,
+          "rake": 47
+        }
+      ],
+      "ejes": {
+        "N": {
+          "plunge": 42,
+          "azimut": 239
+        },
+        "P": {
+          "plunge": 21,
+          "azimut": 349
+        },
+        "T": {
+          "plunge": 41,
+          "azimut": 98
+        }
+      },
+      "tensor_Nm": {
+        "Mrr": 4.8756e+19,
+        "Mtt": -1.3634e+20,
+        "Mpp": 8.758e+19,
+        "Mrt": -6.1072e+19,
+        "Mrp": -1.0246e+20,
+        "Mtp": -9.8422e+18
+      }
+    },
+    "SWIFT": {
+      "centroide_lat": 4.4,
+      "centroide_lon": -76.5,
+      "M0_Nm": 2.532e+20,
+      "Mw": 7.5,
+      "profundidad_km": 100,
+      "planos_nodales": [
+        {
+          "strike": 224,
+          "dip": 86,
+          "rake": 41
+        },
+        {
+          "strike": 131,
+          "dip": 49,
+          "rake": 175
+        }
+      ],
+      "ejes": {
+        "N": {
+          "plunge": 48,
+          "azimut": -131
+        },
+        "P": {
+          "plunge": 30,
+          "azimut": 95
+        },
+        "T": {
+          "plunge": 24,
+          "azimut": -9
+        }
+      },
+      "tensor_Nm": {
+        "Mxx": -2.0096e+20,
+        "Myy": 1.7911e+20,
+        "Mzz": 2.1854e+19,
+        "Mxy": 1.5673e+19,
+        "Myz": 1.269e+20,
+        "Mzx": -1.0624e+20
+      }
+    }
+  },
+  "productos_disponibles_no_descargados": {
+    "shakemap_grid": "https://xylon.sgc.gov.co/eqevents/events/2026/08/10/SGC2026pqqmro/mmi/grid.xml",
+    "shakemap_estaciones": "https://xylon.sgc.gov.co/eqevents/events/2026/08/10/SGC2026pqqmro/mmi/stationlist.json",
+    "shakemap_info": "https://xylon.sgc.gov.co/eqevents/events/2026/08/10/SGC2026pqqmro/mmi/info.json",
+    "shakemap_incertidumbre": "https://xylon.sgc.gov.co/eqevents/events/2026/08/10/SGC2026pqqmro/mmi/uncertainty.xml",
+    "shakemap_shape": "https://xylon.sgc.gov.co/eqevents/events/2026/08/10/SGC2026pqqmro/mmi/shape.zip",
+    "shakemap_raster": "https://xylon.sgc.gov.co/eqevents/events/2026/08/10/SGC2026pqqmro/mmi/raster.zip",
+    "shakemap_kmz": "https://xylon.sgc.gov.co/eqevents/events/2026/08/10/SGC2026pqqmro/mmi/shakemap.kmz",
+    "quakeml": "https://xylon.sgc.gov.co/eqevents/events/2026/08/10/SGC2026pqqmro/SGC2026pqqmro.xml",
+    "kml": "https://xylon.sgc.gov.co/eqevents/events/2026/08/10/SGC2026pqqmro/SGC2026pqqmro.kml",
+    "acelerogramas": "https://catalogo-aceleraciones.sgc.gov.co/"
+  }
+}

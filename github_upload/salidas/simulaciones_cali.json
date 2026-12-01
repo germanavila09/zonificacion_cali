@@ -1,0 +1,352 @@
+[
+ {
+  "nombre": "10-ago-2026 San José del Palmar (SGC)",
+  "M": 7.4,
+  "lat": 4.99,
+  "lon": -76.29,
+  "prof_km": 105,
+  "pisos": 5,
+  "zonas": [
+   {
+    "zona": "Zona 1",
+    "nombre_zona": "Cerros (roca)",
+    "Bajo": 0.281,
+    "Moderado": 0.552,
+    "Alto": 0.127,
+    "Muy alto": 0.04,
+    "p_alto": 0.167,
+    "clase": "Moderado"
+   },
+   {
+    "zona": "Zona 3",
+    "nombre_zona": "Piedemonte",
+    "Bajo": 0.002,
+    "Moderado": 0.048,
+    "Alto": 0.177,
+    "Muy alto": 0.773,
+    "p_alto": 0.95,
+    "clase": "Muy alto"
+   },
+   {
+    "zona": "Zona 4A",
+    "nombre_zona": "Abanico medio",
+    "Bajo": 0.026,
+    "Moderado": 0.244,
+    "Alto": 0.406,
+    "Muy alto": 0.325,
+    "p_alto": 0.73,
+    "clase": "Alto"
+   },
+   {
+    "zona": "Zona 4C",
+    "nombre_zona": "Abanico de Cañaveralejo",
+    "Bajo": 0.011,
+    "Moderado": 0.13,
+    "Alto": 0.337,
+    "Muy alto": 0.521,
+    "p_alto": 0.858,
+    "clase": "Muy alto"
+   },
+   {
+    "zona": "Zona 4D",
+    "nombre_zona": "Abanico de Meléndez y Lili",
+    "Bajo": 0.049,
+    "Moderado": 0.327,
+    "Alto": 0.387,
+    "Muy alto": 0.237,
+    "p_alto": 0.624,
+    "clase": "Alto"
+   },
+   {
+    "zona": "Zona 6",
+    "nombre_zona": "Llanura aluvial",
+    "Bajo": 0.008,
+    "Moderado": 0.145,
+    "Alto": 0.387,
+    "Muy alto": 0.46,
+    "p_alto": 0.847,
+    "clase": "Muy alto"
+   }
+  ]
+ },
+ {
+  "nombre": "Centroide SWIFT 2026 (Mw 7,5)",
+  "M": 7.5,
+  "lat": 4.4,
+  "lon": -76.5,
+  "prof_km": 100,
+  "pisos": 5,
+  "zonas": [
+   {
+    "zona": "Zona 1",
+    "nombre_zona": "Cerros (roca)",
+    "Bajo": 0.103,
+    "Moderado": 0.478,
+    "Alto": 0.287,
+    "Muy alto": 0.132,
+    "p_alto": 0.419,
+    "clase": "Moderado"
+   },
+   {
+    "zona": "Zona 3",
+    "nombre_zona": "Piedemonte",
+    "Bajo": 0.001,
+    "Moderado": 0.016,
+    "Alto": 0.082,
+    "Muy alto": 0.901,
+    "p_alto": 0.984,
+    "clase": "Muy alto"
+   },
+   {
+    "zona": "Zona 4A",
+    "nombre_zona": "Abanico medio",
+    "Bajo": 0.004,
+    "Moderado": 0.08,
+    "Alto": 0.256,
+    "Muy alto": 0.66,
+    "p_alto": 0.916,
+    "clase": "Muy alto"
+   },
+   {
+    "zona": "Zona 4C",
+    "nombre_zona": "Abanico de Cañaveralejo",
+    "Bajo": 0.002,
+    "Moderado": 0.045,
+    "Alto": 0.17,
+    "Muy alto": 0.782,
+    "p_alto": 0.952,
+    "clase": "Muy alto"
+   },
+   {
+    "zona": "Zona 4D",
+    "nombre_zona": "Abanico de Meléndez y Lili",
+    "Bajo": 0.011,
+    "Moderado": 0.134,
+    "Alto": 0.324,
+    "Muy alto": 0.53,
+    "p_alto": 0.854,
+    "clase": "Muy alto"
+   },
+   {
+    "zona": "Zona 6",
+    "nombre_zona": "Llanura aluvial",
+    "Bajo": 0.002,
+    "Moderado": 0.038,
+    "Alto": 0.156,
+    "Muy alto": 0.805,
+    "p_alto": 0.961,
+    "clase": "Muy alto"
+   }
+  ]
+ },
+ {
+  "nombre": "Tipo Tuluá 1925",
+  "M": 6.1,
+  "lat": 3.96,
+  "lon": -76.31,
+  "prof_km": 120,
+  "pisos": 5,
+  "zonas": [
+   {
+    "zona": "Zona 1",
+    "nombre_zona": "Cerros (roca)",
+    "Bajo": 0.711,
+    "Moderado": 0.249,
+    "Alto": 0.03,
+    "Muy alto": 0.01,
+    "p_alto": 0.04,
+    "clase": "Bajo"
+   },
+   {
+    "zona": "Zona 3",
+    "nombre_zona": "Piedemonte",
+    "Bajo": 0.019,
+    "Moderado": 0.231,
+    "Alto": 0.416,
+    "Muy alto": 0.334,
+    "p_alto": 0.75,
+    "clase": "Alto"
+   },
+   {
+    "zona": "Zona 4A",
+    "nombre_zona": "Abanico medio",
+    "Bajo": 0.212,
+    "Moderado": 0.391,
+    "Alto": 0.311,
+    "Muy alto": 0.086,
+    "p_alto": 0.397,
+    "clase": "Moderado"
+   },
+   {
+    "zona": "Zona 4C",
+    "nombre_zona": "Abanico de Cañaveralejo",
+    "Bajo": 0.064,
+    "Moderado": 0.395,
+    "Alto": 0.364,
+    "Muy alto": 0.177,
+    "p_alto": 0.541,
+    "clase": "Moderado"
+   },
+   {
+    "zona": "Zona 4D",
+    "nombre_zona": "Abanico de Meléndez y Lili",
+    "Bajo": 0.182,
+    "Moderado": 0.469,
+    "Alto": 0.27,
+    "Muy alto": 0.079,
+    "p_alto": 0.349,
+    "clase": "Moderado"
+   },
+   {
+    "zona": "Zona 6",
+    "nombre_zona": "Llanura aluvial",
+    "Bajo": 0.055,
+    "Moderado": 0.326,
+    "Alto": 0.455,
+    "Muy alto": 0.163,
+    "p_alto": 0.618,
+    "clase": "Alto"
+   }
+  ]
+ },
+ {
+  "nombre": "Hipotético: intraplaca bajo Cali",
+  "M": 7.0,
+  "lat": 3.45,
+  "lon": -76.53,
+  "prof_km": 100,
+  "pisos": 5,
+  "zonas": [
+   {
+    "zona": "Zona 1",
+    "nombre_zona": "Cerros (roca)",
+    "Bajo": 0.045,
+    "Moderado": 0.228,
+    "Alto": 0.351,
+    "Muy alto": 0.377,
+    "p_alto": 0.728,
+    "clase": "Muy alto"
+   },
+   {
+    "zona": "Zona 3",
+    "nombre_zona": "Piedemonte",
+    "Bajo": 0.0,
+    "Moderado": 0.013,
+    "Alto": 0.054,
+    "Muy alto": 0.932,
+    "p_alto": 0.986,
+    "clase": "Muy alto"
+   },
+   {
+    "zona": "Zona 4A",
+    "nombre_zona": "Abanico medio",
+    "Bajo": 0.027,
+    "Moderado": 0.19,
+    "Alto": 0.386,
+    "Muy alto": 0.397,
+    "p_alto": 0.783,
+    "clase": "Muy alto"
+   },
+   {
+    "zona": "Zona 4C",
+    "nombre_zona": "Abanico de Cañaveralejo",
+    "Bajo": 0.002,
+    "Moderado": 0.04,
+    "Alto": 0.129,
+    "Muy alto": 0.828,
+    "p_alto": 0.958,
+    "clase": "Muy alto"
+   },
+   {
+    "zona": "Zona 4D",
+    "nombre_zona": "Abanico de Meléndez y Lili",
+    "Bajo": 0.003,
+    "Moderado": 0.046,
+    "Alto": 0.149,
+    "Muy alto": 0.802,
+    "p_alto": 0.951,
+    "clase": "Muy alto"
+   },
+   {
+    "zona": "Zona 6",
+    "nombre_zona": "Llanura aluvial",
+    "Bajo": 0.001,
+    "Moderado": 0.033,
+    "Alto": 0.116,
+    "Muy alto": 0.85,
+    "p_alto": 0.966,
+    "clase": "Muy alto"
+   }
+  ]
+ },
+ {
+  "nombre": "Hipotético: M6,5 a 150 km de profundidad",
+  "M": 6.5,
+  "lat": 4.2,
+  "lon": -76.4,
+  "prof_km": 150,
+  "pisos": 7,
+  "zonas": [
+   {
+    "zona": "Zona 1",
+    "nombre_zona": "Cerros (roca)",
+    "Bajo": 0.708,
+    "Moderado": 0.253,
+    "Alto": 0.031,
+    "Muy alto": 0.008,
+    "p_alto": 0.039,
+    "clase": "Bajo"
+   },
+   {
+    "zona": "Zona 3",
+    "nombre_zona": "Piedemonte",
+    "Bajo": 0.012,
+    "Moderado": 0.169,
+    "Alto": 0.371,
+    "Muy alto": 0.448,
+    "p_alto": 0.819,
+    "clase": "Muy alto"
+   },
+   {
+    "zona": "Zona 4A",
+    "nombre_zona": "Abanico medio",
+    "Bajo": 0.143,
+    "Moderado": 0.404,
+    "Alto": 0.323,
+    "Muy alto": 0.129,
+    "p_alto": 0.452,
+    "clase": "Moderado"
+   },
+   {
+    "zona": "Zona 4C",
+    "nombre_zona": "Abanico de Cañaveralejo",
+    "Bajo": 0.023,
+    "Moderado": 0.238,
+    "Alto": 0.375,
+    "Muy alto": 0.364,
+    "p_alto": 0.739,
+    "clase": "Alto"
+   },
+   {
+    "zona": "Zona 4D",
+    "nombre_zona": "Abanico de Meléndez y Lili",
+    "Bajo": 0.074,
+    "Moderado": 0.383,
+    "Alto": 0.376,
+    "Muy alto": 0.166,
+    "p_alto": 0.542,
+    "clase": "Moderado"
+   },
+   {
+    "zona": "Zona 6",
+    "nombre_zona": "Llanura aluvial",
+    "Bajo": 0.059,
+    "Moderado": 0.321,
+    "Alto": 0.447,
+    "Muy alto": 0.173,
+    "p_alto": 0.62,
+    "clase": "Alto"
+   }
+  ]
+ }
+]

@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Laboratorio sísmico de Cali</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Sistema visual de GeoRiesgo (oscuro por diseño). Layout: tablero de una pantalla —
+   barra superior, controles fijos a la izquierda y cuatro módulos de resultados a la vista. */
+:root{
+  color-scheme:dark;
+  --bg:#0f1720; --bg2:#121c27; --card:#16212d; --line:#26384a; --chipbd:#3b5368;
+  --ink:#e6edf3; --soft:#b6c4d1; --mute:#9fb0c0;
+  --acc:#f2a93b; --acc-ink:#1b1200; --oficial:#4aa3ff;
+  --n1:#2d7d46; --n2:#b8912a; --n3:#c96a1f; --n4:#c4342a; --n5:#8b1f18;
+  --ok-txt:#5fc47b; --alerta-txt:#ff6b5e; --poisson:#8fa6bb;
+  --p1:#6fb3e0; --p2:#f2a93b; --p3:#c58af9;
+  --f-texto:'IBM Plex Sans',system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:'IBM Plex Mono',ui-monospace,"Cascadia Mono",Consolas,monospace;
+  --alto-barra:56px;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-texto);font-size:14.5px;line-height:1.45}
+button,input,select{font-family:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:2px}
+a{color:var(--acc)}
+.mono{font-family:var(--f-mono)}
+.lab{font-family:var(--f-mono);font-size:11.5px;color:var(--mute);letter-spacing:.06em;text-transform:uppercase}
+
+/* barra superior */
+.barra{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;min-height:var(--alto-barra);background:var(--bg2);border-bottom:1px solid var(--line);
+  padding-block:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.barra h1{font-size:16px;margin:0;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
+.barra h1 span{color:var(--acc)}
+.modos{display:flex;border:1px solid var(--chipbd);border-radius:9px;overflow:hidden}
+.modos button{background:none;border:0;color:var(--soft);padding:7px 14px;font-size:13.5px;font-weight:600;cursor:pointer;min-height:36px}
+.modos button[aria-pressed="true"]{background:var(--acc);color:var(--acc-ink)}
+.modelo{display:flex;align-items:center;gap:8px;flex:1 1 300px;min-width:0}
+select{background:var(--card);color:var(--ink);border:1px solid var(--chipbd);border-radius:8px;padding:6px 8px;min-height:36px;font-size:13.5px;min-width:0;max-width:100%;flex:1 1 auto}
+.btn{background:transparent;color:#cfe0ee;border:1px solid var(--chipbd);border-radius:8px;padding:6px 11px;min-height:36px;font-size:13.5px;font-weight:500;cursor:pointer;white-space:nowrap;position:relative;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+.btn:hover{border-color:var(--soft)}
+.btn[aria-pressed="true"]{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.btn.prim{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);font-weight:600}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.mini{min-height:28px;padding:3px 8px;font-size:12px}
+label.btn:focus-within{outline:2px solid #fff;outline-offset:2px}
+.oculto{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.estado-srv{font-family:var(--f-mono);font-size:11.5px;color:var(--mute)}
+.estado-srv b{color:var(--ok-txt);font-weight:500}
+
+/* app */
+.app{display:grid;grid-template-columns:300px minmax(0,1fr);gap:12px;padding:12px;
+  padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
+@media (min-width:1100px){ .app{height:calc(100dvh - var(--alto-barra) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))} }
+@media (max-width:1099px){ .app{grid-template-columns:minmax(0,1fr)} }
+.ctl{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;min-height:0}
+.grupo{display:flex;flex-direction:column;gap:8px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.grupo:last-child{border-bottom:0;padding-bottom:0}
+.fila{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.desl{display:grid;grid-template-columns:5.4rem minmax(0,1fr) 3.9rem;align-items:center;gap:8px;font-size:13.5px;color:#cfe0ee}
+.desl input{width:100%;accent-color:var(--acc)}
+.desl output{font-family:var(--f-mono);text-align:right;font-size:12.5px;font-variant-numeric:tabular-nums}
+.num-in{width:6.5rem;background:var(--bg2);color:var(--ink);border:1px solid var(--chipbd);border-radius:7px;padding:4px 8px;min-height:30px;font-family:var(--f-mono);font-size:13px}
+.chk{display:flex;gap:8px;align-items:center;font-size:13px;color:#cfe0ee;min-height:26px}
+.chk input{accent-color:var(--acc);width:15px;height:15px}
+.aviso{font-size:12.5px;color:var(--alerta-txt);min-height:1em}
+.sub{font-size:12.5px;color:var(--mute)}
+.metricas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.met{background:var(--bg2);border:1px solid var(--line);border-radius:7px;padding:6px 8px}
+.met b{display:block;font-size:15px;font-variant-numeric:tabular-nums}
+.met b em{font-style:normal;font-size:11px;font-family:var(--f-mono);margin-left:3px}
+.met span{font-size:11.5px;color:var(--mute)}
+.registro{font-family:var(--f-mono);font-size:11.5px;display:flex;flex-direction:column;gap:2px;color:var(--soft);min-height:6.5em}
+.registro .ev{color:var(--ink)} .registro .fuera{color:var(--mute)}
+
+.tablero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:12px;min-height:0}
+@media (max-width:1099px){ .tablero{grid-template-columns:minmax(0,1fr);grid-template-rows:none} }
+.mod{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;min-height:0;min-width:0;position:relative}
+@media (max-width:1099px){ .mod{min-height:420px} }
+.mod-cab{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 10px}
+.mod h2{font-size:14px;margin:0;font-weight:600}
+.mod .cuerpo{flex:1 1 auto;min-height:0;position:relative}
+.mod svg{display:block;width:100%;height:100%}
+#plot3d{position:absolute;inset:0}
+.leyenda{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--soft)}
+.leyenda span{display:inline-flex;align-items:center;gap:5px}
+.leyenda i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.leyenda i.rampa{width:90px;height:8px;border-radius:3px;background:linear-gradient(90deg,var(--n1),var(--n2),var(--n3),var(--n4),var(--n5))}
+.pastilla{position:absolute;left:8px;top:8px;display:flex;flex-direction:column;gap:4px;pointer-events:none}
+.pastilla div{background:rgba(15,23,32,.86);border:1px solid var(--line);border-radius:7px;padding:4px 8px;font-size:12px}
+.pastilla b{font-size:14px;font-variant-numeric:tabular-nums}
+.pestanas{display:flex;gap:2px;border-bottom:1px solid var(--line);overflow-x:auto}
+.pestanas button{background:none;border:0;border-bottom:3px solid transparent;color:var(--mute);padding:6px 10px;font-size:13px;cursor:pointer;white-space:nowrap}
+.pestanas button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--acc);font-weight:600}
+.panel-tab{position:absolute;inset:0;overflow:auto}
+table{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+th,td{padding:5px 7px;text-align:left;border-top:1px solid var(--line);white-space:nowrap}
+th{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.05em;color:var(--mute);font-weight:500;border-top:0;position:sticky;top:0;background:var(--card)}
+td.num,th.num{text-align:right}
+td.ajusta{white-space:normal;min-width:8rem}
+.celda{display:inline-block;min-width:3.1em;text-align:center;padding:1px 5px;border-radius:4px;color:#fff;font-weight:600;text-shadow:0 0 3px rgba(0,0,0,.8)}
+.vacio{color:var(--mute);padding:10px;white-space:normal}
+
+/* svg */
+.eje text,.etq{fill:var(--mute);font-family:var(--f-mono);font-size:11px}
+.eje path,.eje line{stroke:var(--chipbd)}
+.etq-ink{fill:var(--ink);font-family:var(--f-texto);font-size:12px}
+.etq-fuerte{fill:var(--ink);font-family:var(--f-texto);font-size:11.5px;font-weight:600;paint-order:stroke;stroke:var(--bg);stroke-width:3px}
+.valle{fill:#182431;stroke:#3b5368;stroke-width:.5}
+
+/* cajón de entrenamiento */
+.cajon{position:fixed;top:0;right:0;bottom:0;width:min(420px,100%);background:var(--bg2);border-left:1px solid var(--line);z-index:50;
+  display:flex;flex-direction:column;gap:12px;overflow-y:auto;box-shadow:-12px 0 30px rgba(0,0,0,.45);
+  padding-block:calc(16px + env(safe-area-inset-top,0px)) calc(16px + env(safe-area-inset-bottom,0px));
+  padding-left:16px;padding-right:max(16px,env(safe-area-inset-right,0px))}
+.cajon h2{margin:0;font-size:16px}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--soft)}
+.form input,.form select{background:var(--card);color:var(--ink);border:1px solid var(--chipbd);border-radius:7px;padding:6px 8px;min-height:34px;font-size:13.5px}
+pre.log{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:11.5px;max-height:260px;overflow:auto;white-space:pre-wrap;margin:0}
+.nota{font-size:13px;color:#cdd8e2;border-left:3px solid var(--oficial);background:var(--card);padding:10px 12px;border-radius:0 8px 8px 0}
+.nota pre{margin:6px 0 0;font-size:12px;white-space:pre-wrap}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="barra">
+  <h1>Laboratorio sísmico <span>· Cali</span></h1>
+  <div class="modos" role="group" aria-label="Modo">
+    <button type="button" id="modoEsc" aria-pressed="true">Escenario</button>
+    <button type="button" id="modoCam" aria-pressed="false">Caminata</button>
+  </div>
+  <div class="modelo">
+    <label class="lab" for="selModelo">Modelo</label>
+    <select id="selModelo"></select>
+    <label class="btn">Cargar .json<input type="file" id="archivoModelo" accept=".json,application/json" class="oculto"></label>
+    <button class="btn prim" type="button" id="abrirEntrenar">Entrenar…</button>
+  </div>
+  <span class="estado-srv" id="estadoSrv">sin servidor local</span>
+  <a class="btn" href="simulacion_paso_a_paso.html">Paso a paso</a>
+</header>
+
+<div class="app">
+  <aside class="ctl" aria-label="Controles">
+    <div class="grupo" id="ctlEsc">
+      <span class="lab">Sismo y edificio</span>
+      <div class="fila" id="presets"></div>
+      <div class="desl"><label for="sM">Magnitud</label><input type="range" id="sM" min="5.5" max="7.9" step="0.1"><output id="oM"></output></div>
+      <div class="desl"><label for="sH">Profundidad</label><input type="range" id="sH" min="50" max="200" step="5"><output id="oH"></output></div>
+      <div class="desl"><label for="sP">Pisos</label><input type="range" id="sP" min="2" max="10" step="1"><output id="oP"></output></div>
+      <div class="desl"><label for="sU">Umbral</label><input type="range" id="sU" min="0.1" max="0.9" step="0.05"><output id="oU"></output></div>
+      <p class="sub">Toca el mapa regional para mover el epicentro. <span class="mono" id="dist"></span></p>
+      <p class="aviso" id="aviso" role="status"></p>
+      <div class="fila"><button class="btn prim" type="button" id="guardar">Guardar escenario</button><span class="sub" id="guardado" role="status"></span></div>
+    </div>
+    <div class="grupo" id="ctlCam" hidden>
+      <span class="lab">Generador de sismos</span>
+      <div class="fila" role="group" aria-label="Generador"><button class="btn" type="button" id="gCam" aria-pressed="true">Caminata aleatoria</button><button class="btn" type="button" id="gPoi" aria-pressed="false">Poisson</button></div>
+      <div class="desl"><label for="nPasos">Pasos</label><input type="range" id="nPasos" min="500" max="50000" step="500" value="3000"><output id="onPasos"></output></div>
+      <div class="fila"><label class="sub" for="semilla">Semilla</label><input type="number" id="semilla" class="num-in" value="101" min="0" max="999999"><button class="btn mini" type="button" id="otraSemilla">Otra semilla</button></div>
+      <p class="sub" id="infoGen"></p>
+      <div class="fila"><button class="btn prim" type="button" id="play">▶ Reproducir</button><button class="btn" type="button" id="paso">+1</button><button class="btn" type="button" id="salto">Siguiente evaluado</button><button class="btn" type="button" id="todo">Correr todo</button><button class="btn" type="button" id="reini">Reiniciar</button></div>
+      <div class="desl"><label for="vel">Velocidad</label><input type="range" id="vel" min="1" max="60" value="20"><output id="ovel"></output></div>
+      <div class="desl"><label for="mmin">M mínima</label><input type="range" id="mmin" min="5.5" max="7" step="0.1" value="5.5"><output id="omin"></output></div>
+      <div class="desl"><label for="pisosC">Pisos</label><input type="range" id="pisosC" min="2" max="10" value="5"><output id="opisosC"></output></div>
+      <div class="metricas" id="cifrasCam"></div>
+      <div class="registro" id="registro" aria-live="polite"></div>
+    </div>
+    <div class="grupo">
+      <span class="lab">Vista 3D</span>
+      <div class="desl"><label for="exag">Exag. vertical</label><input type="range" id="exag" min="1" max="8" step="0.5" value="3"><output id="oexag"></output></div>
+      <div class="fila" role="group" aria-label="Extensión 3D"><button class="btn" type="button" id="ext3Valle" aria-pressed="true">Valle</button><button class="btn" type="button" id="ext3Reg" aria-pressed="false">Región completa</button></div>
+      <label class="chk"><input type="checkbox" id="kCat" checked> Sismicidad del catálogo (1977–2021)</label>
+    </div>
+    <div class="grupo">
+      <span class="lab">Capas de los mapas</span>
+      <div class="fila" role="group" aria-label="Color de los barrios"><button class="btn" type="button" id="cRiesgo" aria-pressed="true">Riesgo</button><button class="btn" type="button" id="cZona" aria-pressed="false">Microzona asignada</button></div>
+      <label class="chk"><input type="checkbox" id="kComunas" checked> Comunas</label>
+      <label class="chk"><input type="checkbox" id="kEst" checked> Estaciones</label>
+      <label class="chk"><input type="checkbox" id="kMun" checked> Municipios del Valle</label>
+      <label class="chk"><input type="checkbox" id="kMMI"> Intensidad MMI del 10-ago-2026</label>
+    </div>
+    <div class="grupo">
+      <span class="lab">Modelo activo</span>
+      <div class="metricas" id="metModelo"></div>
+      <p class="sub" id="detModelo"></p>
+    </div>
+  </aside>
+
+  <main class="tablero">
+    <section class="mod" aria-label="Vista 3D">
+      <div class="mod-cab"><h2 id="t3d">Hipocentro en 3D</h2><span class="sub" id="s3d"></span></div>
+      <div class="cuerpo"><div id="plot3d"></div></div>
+      <div class="leyenda"><span><i style="background:var(--p1)"></i>≤ 30 km</span><span><i style="background:var(--p2)"></i>30–100 km</span><span><i style="background:var(--p3)"></i>&gt; 100 km</span><span><i style="background:var(--alerta-txt)"></i>hipocentro</span><span><i style="background:var(--oficial)"></i>Cali</span><span>arrastra para girar · rueda para acercar</span></div>
+    </section>
+    <section class="mod" aria-label="Mapa regional">
+      <div class="mod-cab"><h2 id="tReg">Epicentro</h2><span class="sub" id="sReg">toca para mover</span></div>
+      <div class="cuerpo"><svg id="mapaReg" style="cursor:crosshair"></svg></div>
+      <div class="leyenda" id="leyReg"></div>
+    </section>
+    <section class="mod" aria-label="Barrios de Cali">
+      <div class="mod-cab"><h2>Riesgo por barrio</h2><span class="sub" id="sCali"></span></div>
+      <div class="cuerpo"><svg id="mapaCali"></svg><div class="pastilla" id="pastilla"></div></div>
+      <div class="leyenda" id="leyCali"></div>
+    </section>
+    <section class="mod" aria-label="Resultados">
+      <div class="pestanas" role="tablist" id="pestanas"></div>
+      <div class="cuerpo" id="cuerpoRes">
+        <div class="panel-tab" id="tabClases" role="tabpanel"><svg id="svgClases"></svg></div>
+        <div class="panel-tab" id="tabBarrido" role="tabpanel" hidden><svg id="svgBarrido"></svg></div>
+        <div class="panel-tab" id="tabBarrios" role="tabpanel" hidden><table id="tablaBarrios"></table></div>
+        <div class="panel-tab" id="tabGuardados" role="tabpanel" hidden><table id="tablaEsc"></table><div class="fila" style="padding:8px"><button class="btn mini" type="button" id="limpiar">Borrar todos</button></div></div>
+        <div class="panel-tab" id="tabAcum" role="tabpanel" hidden><svg id="svgAcum"></svg></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="cajon" id="cajon" hidden role="dialog" aria-labelledby="tituloCajon">
+  <div class="fila" style="justify-content:space-between"><h2 id="tituloCajon">Entrenar un modelo</h2><button class="btn mini" type="button" id="cerrarCajon">Cerrar</button></div>
+  <div id="sinServidor" class="nota" hidden>El entrenamiento corre en tu equipo. Abre el laboratorio con el servidor local, desde la carpeta <span class="mono">modelo_zonificacion_cali</span>:
+    <pre class="mono">python servir_visor.py</pre>Se abre en <span class="mono">http://127.0.0.1:8765/laboratorio.html</span> y este botón queda activo. También puedes entrenar en la terminal con <span class="mono">python entrenar_local.py</span> y cargar el .json.</div>
+  <form class="form" id="formEntrenar">
+    <label style="grid-column:1/-1">Nombre<input id="fNombre" value="prueba_1" pattern="[A-Za-z0-9_\-]{1,40}" required></label>
+    <label>Neuronas por capa<select id="fAncho"><option>25</option><option selected>50</option><option>100</option><option>150</option></select></label>
+    <label>Capas ocultas<input id="fCapas" type="number" min="1" max="16" value="8"></label>
+    <label>Dropout<input id="fDropout" type="number" min="0" max="0.3" step="0.01" value="0.01"></label>
+    <label>Épocas máximas<input id="fEpocas" type="number" min="1" max="200" value="20"></label>
+    <label>Tamaño de lote<select id="fLote"><option>128</option><option>256</option><option selected>512</option><option>1024</option></select></label>
+    <label>Tasa de aprendizaje<select id="fLr"><option>0.0003</option><option selected>0.001</option><option>0.003</option></select></label>
+    <label>Paciencia<input id="fPaciencia" type="number" min="1" max="50" value="8"></label>
+    <label>Redes del ensamble<select id="fSemillas"><option value="1">1</option><option value="2">2</option><option value="3" selected>3</option></select></label>
+    <label class="chk" style="grid-column:1/-1;flex-direction:row"><input type="checkbox" id="fBosque"> Entrenar también el bosque aleatorio para comparar</label>
+    <div class="fila" style="grid-column:1/-1"><button class="btn prim" type="submit" id="enviar">Entrenar</button><span class="sub" id="estadoEnt" role="status"></span></div>
+  </form>
+  <pre class="log" id="log" aria-live="polite"></pre>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.27.0/plotly.min.js"></script>
+<script src="simulacion-data.js"></script>
+<script src="modelos-locales.js"></script>
+<script>
+(function(){
+"use strict";
+const S=window.SIM;
+if(!S||!window.d3){ document.body.insertAdjacentHTML("afterbegin",'<p class="aviso" style="padding:16px">No se pudieron cargar los datos o las librerías. Revisa la conexión a internet y que simulacion-data.js esté en la misma carpeta.</p>'); return; }
+const HAY3D=!!window.Plotly;
+
+/* ---------- utilidades ---------- */
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const C={acc:css("--acc"),of:css("--oficial"),poi:css("--poisson"),mute:css("--mute"),line:css("--line"),ink:css("--ink"),card:css("--card"),bg:css("--bg"),chip:css("--chipbd"),
+  alerta:css("--alerta-txt"),clases:[css("--n1"),css("--n2"),css("--n3"),css("--n4")],prof:[css("--p1"),css("--p2"),css("--p3")]};
+const rampa=d3.scaleLinear().domain([0,.25,.5,.75,1]).range([css("--n1"),css("--n2"),css("--n3"),css("--n4"),css("--n5")]).clamp(true);
+const fmt=(v,d=2)=>(v==null||isNaN(v))?"—":v.toLocaleString("es-CO",{minimumFractionDigits:d,maximumFractionDigits:d});
+const pct=v=>Math.round(v*100)+" %";
+const CL=S.clases, ZONAS=S.zonas.map(z=>z.zona), NOMBRE=Object.fromEntries(S.zonas.map(z=>[z.zona,z.nombre]));
+const CALI={lat:3.4516,lon:-76.532};
+const rad=d=>d*Math.PI/180;
+function haversine(la1,lo1,la2,lo2){const p1=rad(la1),p2=rad(la2);const a=Math.sin((p2-p1)/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(rad(lo2-lo1)/2)**2;return 6371*2*Math.asin(Math.sqrt(a));}
+function lienzo(id,w,h){return d3.select("#"+id).attr("viewBox",`0 0 ${w} ${h}`).attr("preserveAspectRatio","xMidYMid meet");}
+function eje(g,gen){g.attr("class","eje").call(gen);}
+const ZCOL=d3.scaleOrdinal(ZONAS,["#7fb0d9","#e07a5f","#f2cc8f","#c58af9","#81b29a","#e8a0bf"]);
+const pend=new Set(); let raf=null; const pintarLuego=f=>{ pend.add(f); if(!raf) raf=requestAnimationFrame(()=>{ raf=null; const fs=[...pend]; pend.clear(); fs.forEach(g=>g()); }); };
+
+/* ---------- motor: SNN en el navegador (mismos pesos y estandarización que Python) ---------- */
+const L_=1.0507009873554805, A_=1.6732632423543772, selu=z=>z>0?L_*z:L_*A_*(Math.exp(z)-1);
+function prepararModelo(m){ m._capas=m.redes.map(r=>r.W.map((W,l)=>({W:Float64Array.from(W.flat()),nin:W.length,nout:W[0].length,b:Float64Array.from(r.b[l])}))); m._mu=Float64Array.from(m.mu); m._sd=Float64Array.from(m.sd); return m; }
+function forwardF(capas,x){ let h=x; for(let l=0;l<capas.length;l++){ const c=capas[l],o=new Float64Array(c.nout),ult=l===capas.length-1;
+  for(let j=0;j<c.nout;j++){ let s=c.b[j]; for(let i=0;i<c.nin;i++) s+=h[i]*c.W[i*c.nout+j]; o[j]=ult?s:selu(s);} h=o; }
+  let mx=-Infinity; for(const v of h) mx=Math.max(mx,v); let t=0; const e=Array.from(h,v=>{const q=Math.exp(v-mx); t+=q; return q;}); return e.map(v=>v/t); }
+const ZPOR=Object.fromEntries(S.zonas.map(z=>[z.zona,z]));
+function predecir(m,M,lat,lon,prof,pisos,puntos){ return puntos.map(pt=>{ const z=ZPOR[pt.zona],repi=haversine(lat,lon,pt.lat,pt.lon),az=((Math.atan2(lon-pt.lon,lat-pt.lat)*180/Math.PI)%360+360)%360;
+  const raw=[M,prof,Math.log(Math.max(repi,0.5)),Math.sin(rad(az)),Math.cos(rad(az)),z.T0_min,z.T0_max,z.esp_terciario_m,z.esp_basamento_m,pisos,0.1*pisos,...[0,1,2,3,4,5].map(s=>z.suelo===s?1:0)];
+  const x=new Float64Array(17); for(let i=0;i<17;i++) x[i]=(raw[i]-m._mu[i])/m._sd[i];
+  const p=[0,0,0,0]; m._capas.forEach(c=>forwardF(c,x).forEach((v,k)=>p[k]+=v/m._capas.length)); return {p,alto:p[2]+p[3],repi}; }); }
+const PZ=S.zonas.map(z=>({lat:z.lat,lon:z.lon,zona:z.zona})), PB=S.barrios.features.map(f=>({lat:f.properties.lat,lon:f.properties.lon,zona:f.properties.zona}));
+const MOD={lista:[],activo:null,oyentes:[]};
+const metBase=()=>Object.fromEntries(Object.entries(S.comparacion.SNN).map(([k,v])=>[k,v.media]));
+function agregarModelo(m,activar){ if(!m||!Array.isArray(m.redes)||!m.redes.length||!Array.isArray(m.mu)||m.mu.length!==17||m.sd.length!==17) throw new Error("no tiene el formato de entrenar_local.py");
+  prepararModelo(m); MOD.lista=MOD.lista.filter(x=>x.nombre!==m.nombre); MOD.lista.push(m); if(activar) MOD.activo=m; return m; }
+agregarModelo({nombre:"Notebook · 3 SNN de 50 × 8",base:true,mu:S.snn.mu,sd:S.snn.sd,redes:S.snn.redes,parametros:{ancho:50,capas:8,dropout:0.01,epocas:40,semillas:[1,2,3]},metricas:metBase(),verificacion:S.verificacion},true);
+(window.MODELOS_LOCALES||[]).forEach(m=>{ try{agregarModelo(m,false);}catch(e){ console.warn("Modelo omitido",m&&m.nombre); } });
+function activarModelo(n){ const m=MOD.lista.find(x=>x.nombre===n); if(m){ MOD.activo=m; MOD.oyentes.forEach(f=>f()); } }
+function verificar(m){ if(!m.verificacion) return null; const e=predecir(m,7.4,4.99,-76.29,103,5,PZ); return d3.max(e,(r,i)=>Math.abs(r.alto-(m.verificacion[PZ[i].zona]??r.alto))); }
+
+/* ---------- estado ---------- */
+const R=S.eda.rangos;
+const st={modo:"escenario", M:7.4, lat:4.99, lon:-76.29, prof:105, pisos:5, umbral:0.5, preset:0, color:"riesgo", tab:"clases", exag:3, ext3:"valle", cat:true};
+const cam={gen:"caminata", i:-1, suma:{}, n:0, ultimo:null, timer:null, rastro:[], mmin:5.5, pisos:5, eventos:[]};
+let res={zr:null, br:null};
+
+/* ---------- panel del modelo ---------- */
+const sel=d3.select("#selModelo");
+function opciones(){ sel.selectAll("option").data(MOD.lista,m=>m.nombre).join("option").attr("value",m=>m.nombre)
+  .text(m=>{const p=m.parametros||{}; return m.base?m.nombre:`${m.nombre} · ${p.capas}×${p.ancho}, ${(p.semillas||[]).length} red(es)`;}); sel.property("value",MOD.activo.nombre); }
+function panelModelo(){ const m=MOD.activo,k=m.metricas||{},b=metBase(),p=m.parametros||{};
+  const dif=(v,ref,menor)=>{ if(v==null||m.base) return ""; const d=v-ref, mejor=menor?d<0:d>0; return `<em style="color:${Math.abs(d)<0.002?"var(--mute)":(mejor?"var(--ok-txt)":"var(--alerta-txt)")}">${d>=0?"+":""}${fmt(d,3)}</em>`; };
+  d3.select("#metModelo").html(`<div class="met"><b>${fmt(k.F1_Alto_y_Muy_alto,3)}${dif(k.F1_Alto_y_Muy_alto,b.F1_Alto_y_Muy_alto)}</b><span>F1 Alto y Muy alto</span></div>
+    <div class="met"><b>${fmt(k.F1_macro,3)}${dif(k.F1_macro,b.F1_macro)}</b><span>F1 macro</span></div>
+    <div class="met"><b>${fmt(k.exactitud,3)}${dif(k.exactitud,b.exactitud)}</b><span>exactitud</span></div>
+    <div class="met"><b>${fmt(k.Brier_alto,3)}${dif(k.Brier_alto,b.Brier_alto,true)}</b><span>Brier (↓)</span></div>`);
+  const v=verificar(m);
+  d3.select("#detModelo").html(`${p.capas} capas × ${p.ancho} · dropout ${p.dropout} · ${p.epocas} épocas máx. · ${(p.semillas||[]).length} red(es)`+(m.fecha?` · ${m.fecha}`:"")+
+    (v!=null?` · <span style="color:${v<0.005?"var(--ok-txt)":"var(--alerta-txt)"}">${v<0.005?"✓ reproduce a Python":"⚠ difiere de Python"}</span>`:"")+(m.base?"":" · diferencias frente al notebook")); }
+opciones(); panelModelo();
+sel.on("change",function(){ activarModelo(this.value); });
+d3.select("#archivoModelo").on("change",function(){ const f=this.files&&this.files[0]; if(!f) return; const lr=new FileReader();
+  lr.onload=()=>{ try{ const m=JSON.parse(lr.result); m.nombre=m.nombre||f.name.replace(/\.json$/,""); agregarModelo(m,false); opciones(); activarModelo(m.nombre); }
+    catch(e){ d3.select("#detModelo").html(`<span style="color:var(--alerta-txt)">No se pudo cargar «${f.name}»: ${e.message}</span>`);} this.value=""; }; lr.readAsText(f); });
+MOD.oyentes.push(()=>{ opciones(); panelModelo(); if(st.modo==="escenario") actualizarEsc(); else arrancarCam(); });
+
+/* ---------- vista 3D ---------- */
+const EXT={valle:[-78.6,2.2,-74.9,6.1], region:[-84,-6.3,-70.5,6.5]};
+const O3={lon:-76.5,lat:4.2}, KX=111.32*Math.cos(rad(O3.lat)), KY=110.57;
+const xy=(lon,lat)=>[(lon-O3.lon)*KX,(lat-O3.lat)*KY];
+const cat=S.catalogo, PROFK={1:15,2:65,3:150};
+const dentro=(lon,lat,e)=>lon>=e[0]&&lon<=e[2]&&lat>=e[1]&&lat<=e[3];
+function contornoValle(){ const X=[],Y=[],Z=[]; S.valle.features.forEach(f=>{ const g=f.geometry, polys=g.type==="Polygon"?[g.coordinates]:g.coordinates;
+  polys.forEach(p=>{ p[0].forEach(([lo,la])=>{ const [x,y]=xy(lo,la); X.push(x);Y.push(y);Z.push(0); }); X.push(null);Y.push(null);Z.push(null); }); }); return {X,Y,Z}; }
+const VALLE3=contornoValle();
+const ejes3=(t)=>({title:{text:t,font:{size:11,color:C.mute}},color:C.mute,gridcolor:"#22323f",zerolinecolor:"#2e4356",backgroundcolor:"rgba(0,0,0,0)",showbackground:true,tickfont:{size:10,color:C.mute}});
+let camara3={eye:{x:1.35,y:-1.55,z:0.9}};
+function base3(){ const e=EXT[st.ext3], idx=[];
+  if(st.cat) for(let i=0;i<cat.lon.length;i++) if(dentro(cat.lon[i],cat.lat[i],e)) idx.push(i);
+  const pc=idx.map(i=>xy(cat.lon[i],cat.lat[i]));
+  const [cx,cy]=xy(CALI.lon,CALI.lat);
+  return [
+    {type:"scatter3d",mode:"markers",name:"Catálogo",x:pc.map(p=>p[0]),y:pc.map(p=>p[1]),z:idx.map(i=>-cat.prof[i]),hoverinfo:"text",
+      text:idx.map(i=>`M ${fmt(cat.M[i],1)} · ${Math.round(cat.prof[i])} km · ${cat.anio[i]}`),
+      marker:{size:idx.map(i=>1.6+Math.max(0,cat.M[i]-4)*1.4),color:idx.map(i=>cat.prof[i]<=30?C.prof[0]:(cat.prof[i]<=100?C.prof[1]:C.prof[2])),opacity:.55,line:{width:0}}},
+    {type:"scatter3d",mode:"lines",name:"Valle",x:VALLE3.X,y:VALLE3.Y,z:VALLE3.Z,hoverinfo:"skip",line:{color:"#3b5368",width:2}},
+    {type:"scatter3d",mode:"markers+text",name:"Cali",x:[cx],y:[cy],z:[0],text:["Cali"],textposition:"top center",textfont:{color:C.ink,size:12},hoverinfo:"skip",marker:{size:6,color:C.of,symbol:"diamond"}}
+  ]; }
+function dinamicas3(){ // índices 3.. : en escenario: hipocentro, vertical, rayo, epicentro; en caminata: rastro, actual, evaluados
+  if(st.modo==="escenario"){ const [x,y]=xy(st.lon,st.lat), [cx,cy]=xy(CALI.lon,CALI.lat), dH=Math.hypot(haversine(st.lat,st.lon,CALI.lat,CALI.lon),st.prof);
+    return [
+      {type:"scatter3d",mode:"markers+text",name:"Hipocentro",x:[x],y:[y],z:[-st.prof],text:[`M ${fmt(st.M,1)} · ${st.prof} km`],textposition:"middle right",textfont:{color:C.alerta,size:12},
+        hovertext:[`Hipocentro · M ${fmt(st.M,1)} · ${st.prof} km`],hoverinfo:"text",marker:{size:5+(st.M-5.5)*4,color:C.alerta,line:{color:"#fff",width:1}}},
+      {type:"scatter3d",mode:"lines",name:"Profundidad",x:[x,x],y:[y,y],z:[0,-st.prof],hoverinfo:"skip",line:{color:C.alerta,width:3,dash:"dash"}},
+      {type:"scatter3d",mode:"lines",name:"Rayo a Cali",x:[x,cx],y:[y,cy],z:[-st.prof,0],hovertext:[`Distancia hipocentral a Cali: ${Math.round(dH)} km`],hoverinfo:"text",line:{color:C.acc,width:4}},
+      {type:"scatter3d",mode:"markers",name:"Epicentro",x:[x],y:[y],z:[0],hoverinfo:"skip",marker:{size:4,color:C.alerta,symbol:"x"}} ]; }
+  const tr=cam.rastro.map(p=>[...xy(p.lon,p.lat),-PROFK[p.k]]), act=tr.length?tr[tr.length-1]:null, col=cam.gen==="caminata"?C.acc:C.poi;
+  const ev=cam.eventos.map(p=>[...xy(p.lon,p.lat),-PROFK[p.k],d3.max(p.alto),p.M]);
+  return [
+    {type:"scatter3d",mode:"lines",name:"Recorrido",x:tr.map(p=>p[0]),y:tr.map(p=>p[1]),z:tr.map(p=>p[2]),hoverinfo:"skip",line:{color:col,width:3}},
+    {type:"scatter3d",mode:"markers",name:"Paso actual",x:act?[act[0]]:[],y:act?[act[1]]:[],z:act?[act[2]]:[],hoverinfo:"skip",marker:{size:7,color:"rgba(0,0,0,0)",line:{color:"#fff",width:2}}},
+    {type:"scatter3d",mode:"markers",name:"Evaluados",x:ev.map(p=>p[0]),y:ev.map(p=>p[1]),z:ev.map(p=>p[2]),hoverinfo:"text",text:ev.map(p=>`M ${fmt(p[4],1)} · P máx ${pct(p[3])}`),
+      marker:{size:ev.map(p=>4+(p[4]-5.5)*3),color:ev.map(p=>rampa(p[3])),line:{color:"#fff",width:.6}}},
+    {type:"scatter3d",mode:"markers",x:[],y:[],z:[],hoverinfo:"skip"} ]; }
+function layout3(){ const e=EXT[st.ext3], a=xy(e[0],e[1]), b=xy(e[2],e[3]), dx=b[0]-a[0], dy=b[1]-a[1], prof=st.ext3==="valle"?220:260, mx=Math.max(dx,dy);
+  return {paper_bgcolor:"rgba(0,0,0,0)",plot_bgcolor:"rgba(0,0,0,0)",margin:{l:0,r:0,t:0,b:0},showlegend:false,uirevision:st.ext3,font:{family:"IBM Plex Sans, system-ui, sans-serif",color:C.ink},
+    scene:{camera:camara3,aspectmode:"manual",aspectratio:{x:dx/mx,y:dy/mx,z:Math.min(1.2,prof*st.exag/mx)},
+      xaxis:{...ejes3("Este (km)"),range:[a[0],b[0]]},yaxis:{...ejes3("Norte (km)"),range:[a[1],b[1]]},zaxis:{...ejes3("Profundidad (km)"),range:[-prof,5]}}}; }
+let listo3=false, base3cache=null;
+function dibujar3(nuevaBase){ if(!HAY3D){ d3.select("#plot3d").html('<p class="sub" style="padding:12px">La vista 3D necesita la librería Plotly (conexión a internet).</p>'); return; }
+  const el=document.getElementById("plot3d");
+  if(!base3cache||nuevaBase) base3cache=base3();
+  try{ Plotly.react(el,[...base3cache,...dinamicas3()],layout3(),{displaylogo:false,responsive:true,modeBarButtonsToRemove:["toImage","resetCameraLastSave3d","hoverClosest3d"]}); }
+  catch(err){ console.warn("Vista 3D no disponible:", err); d3.select("#plot3d").html('<p class="sub" style="padding:12px">La vista 3D no pudo iniciarse en este navegador o entorno. Ábrela con el servidor local (python servir_visor.py).</p>'); }
+  if(!listo3){ listo3=true; }
+}
+function titulo3(){ if(st.modo==="escenario"){ const dH=Math.hypot(haversine(st.lat,st.lon,CALI.lat,CALI.lon),st.prof);
+    d3.select("#t3d").text("Hipocentro en 3D"); d3.select("#s3d").text(`${st.prof} km de profundidad · ${Math.round(dH)} km hasta Cali · exageración ×${fmt(st.exag,1)}`); }
+  else { d3.select("#t3d").text(cam.gen==="caminata"?"Caminata en 3D":"Poisson en 3D"); d3.select("#s3d").text(`profundidad por celda: ≤30 → 15 km · 30–100 → 65 km · >100 → 150 km · ×${fmt(st.exag,1)}`); } }
+
+/* ---------- mapa regional ---------- */
+const wR=600,hR=520, svgR=lienzo("mapaReg",wR,hR).style("overflow","hidden");
+let prR, gRegBase, gMMI, gRedCam, gTrazo, gPts, gAct, epi, linea;
+function construirRegion(){
+  svgR.selectAll("*").remove();
+  const e=st.modo==="escenario"?[-78.6,2.2,-74.9,6.1]:[-84,-6.3,-70.5,6.5];
+  prR=d3.geoMercator().fitExtent([[8,8],[wR-8,hR-8]],{type:"Feature",geometry:{type:"MultiPoint",coordinates:[[e[0],e[1]],[e[2],e[3]]]}});
+  const path=d3.geoPath(prR);
+  svgR.append("rect").attr("width",wR).attr("height",hR).attr("fill",C.bg).attr("rx",6);
+  const paso=(e[2]-e[0])>6?2:1, g=svgR.append("g");
+  d3.range(Math.ceil(e[0]),e[2]+0.01,paso).forEach(lo=>{ const a=prR([lo,e[1]]),b=prR([lo,e[3]]); g.append("line").attr("x1",a[0]).attr("x2",b[0]).attr("y1",a[1]).attr("y2",b[1]).attr("stroke",C.line).attr("stroke-width",.6);
+    g.append("text").attr("class","etq").attr("x",a[0]+3).attr("y",hR-12).text(Math.abs(lo)+"°O"); });
+  d3.range(Math.ceil(e[1]),e[3]+0.01,paso).forEach(la=>{ const a=prR([e[0],la]),b=prR([e[2],la]); g.append("line").attr("x1",a[0]).attr("x2",b[0]).attr("y1",a[1]).attr("y2",b[1]).attr("stroke",C.line).attr("stroke-width",.6);
+    g.append("text").attr("class","etq").attr("x",12).attr("y",a[1]-3).text(Math.abs(la)+"°"+(la<0?"S":"N")); });
+  gRegBase=svgR.append("g").attr("display",d3.select("#kMun").property("checked")?null:"none");
+  gRegBase.selectAll("path").data(S.valle.features).join("path").attr("class","valle").attr("d",path);
+  gMMI=svgR.append("g").attr("display",d3.select("#kMMI").property("checked")?null:"none");
+  gMMI.selectAll("path").data(S.mmi_2026.features).join("path").attr("d",path).attr("fill","none").attr("stroke",f=>f.properties.color).attr("stroke-width",1.5).attr("stroke-opacity",.85);
+  if(st.modo==="caminata"){ const red=S.red, pn=red.nodos.map(n=>prR([n.lon,n.lat]));
+    gRedCam=svgR.append("g");
+    gRedCam.append("path").attr("d",red.enlaces.map(([a,b])=>`M${pn[a][0].toFixed(1)},${pn[a][1].toFixed(1)}L${pn[b][0].toFixed(1)},${pn[b][1].toFixed(1)}`).join("")).attr("stroke","#b6c4d1").attr("stroke-opacity",.03).attr("fill","none");
+    gRedCam.selectAll("circle").data(red.nodos).join("circle").attr("cx",(n,i)=>pn[i][0]).attr("cy",(n,i)=>pn[i][1]).attr("r",1.3).attr("fill",C.chip); }
+  const [cx,cy]=prR([CALI.lon,CALI.lat]);
+  svgR.append("path").attr("d",d3.symbol(d3.symbolStar,190)()).attr("transform",`translate(${cx},${cy})`).attr("fill",C.of).attr("stroke",C.bg).attr("stroke-width",1.5);
+  svgR.append("text").attr("class","etq-fuerte").attr("x",cx+9).attr("y",cy+4).text("Cali");
+  gTrazo=svgR.append("g"); gPts=svgR.append("g"); gAct=svgR.append("g");
+  linea=svgR.append("line").attr("stroke",C.alerta).attr("stroke-dasharray","5 4").attr("stroke-width",1.3);
+  epi=svgR.append("g"); epi.append("circle").attr("r",9).attr("fill",css("--n4")).attr("fill-opacity",.35).attr("stroke",C.alerta).attr("stroke-width",2); epi.append("circle").attr("r",3).attr("fill",C.alerta);
+  epi.attr("display",st.modo==="escenario"?null:"none"); linea.attr("display",st.modo==="escenario"?null:"none");
+  svgR.on("click",ev=>{ if(st.modo!=="escenario") return; const [x,y]=d3.pointer(ev); const [lo,la]=prR.invert([x,y]); st.lat=+la.toFixed(3); st.lon=+lo.toFixed(3); st.preset=-1; programar(); });
+  d3.select("#tReg").text(st.modo==="escenario"?"Epicentro":"Recorrido en el mapa"); d3.select("#sReg").text(st.modo==="escenario"?"toca para mover":"últimos 25 pasos");
+  leyendaReg();
+}
+function leyendaReg(){ const mmi=d3.select("#kMMI").property("checked");
+  d3.select("#leyReg").html((st.modo==="escenario"?`<span><i style="background:var(--alerta-txt)"></i>epicentro</span>`:`<span><i style="background:var(--acc)"></i>evaluado por la red</span>`)+
+    (mmi?`<span>MMI 2026: ${S.mmi_2026.features.map(f=>`<b style="color:${f.properties.color}">${fmt(f.properties.mmi,1)}</b>`).join(" ")}</span>`:"")); }
+
+/* ---------- mapa de barrios ---------- */
+const wC=520,hC=560, svgC=lienzo("mapaCali",wC,hC), prC=d3.geoMercator().fitExtent([[6,6],[wC-6,hC-6]],S.comunas), pathC=d3.geoPath(prC);
+const barrios=svgC.append("g").selectAll("path").data(S.barrios.features).join("path").attr("d",pathC).attr("stroke",C.bg).attr("stroke-width",.35).attr("fill",C.card);
+const titB=barrios.append("title");
+const gCom=svgC.append("g").attr("pointer-events","none"); gCom.selectAll("path").data(S.comunas.features).join("path").attr("d",pathC).attr("fill","none").attr("stroke","#e6edf3").attr("stroke-opacity",.5).attr("stroke-width",.9);
+const gEst=svgC.append("g").attr("pointer-events","none");
+const zl=gEst.selectAll("g").data(S.zonas).join("g").attr("transform",z=>`translate(${prC([z.lon,z.lat])})`);
+zl.append("circle").attr("r",4).attr("fill",C.ink).attr("stroke",C.bg).attr("stroke-width",1.5);
+const zt=zl.append("text").attr("class","etq-fuerte").attr("x",6).attr("y",4);
+function pintarCali(br, zr, sub){
+  barrios.attr("fill",(f,i)=>st.color==="riesgo"?(br?rampa(br[i].alto):C.card):ZCOL(f.properties.zona)).attr("fill-opacity",st.color==="riesgo"?0.92:0.75);
+  titB.text((f,i)=>`${f.properties.nombre} · comuna ${f.properties.comuna} · suelo de ${f.properties.zona} (${NOMBRE[f.properties.zona]})`+(br?` · P ${pct(br[i].alto)}`:""));
+  zt.text((z,i)=>`${z.zona.replace("Zona ","Z")}${zr?" "+pct(zr[i].alto):""}`);
+  d3.select("#sCali").text(sub);
+  d3.select("#leyCali").html(st.color==="riesgo"?`<span><i class="rampa"></i>P(Alto o Muy alto) 0 → 100 %</span>`:ZONAS.map(z=>`<span><i style="background:${ZCOL(z)}"></i>${z.replace("Zona ","Z")} ${NOMBRE[z]}</span>`).join(""));
+}
+
+/* ---------- pestañas de resultados ---------- */
+const TABS={escenario:[["clases","Clases por zona"],["barrido","Barrido de M"],["barrios","Barrios"],["guardados","Guardados"]], caminata:[["acum","Promedio acumulado"],["barrios","Barrios"]]};
+function pestanas(){ const t=TABS[st.modo]; if(!t.find(x=>x[0]===st.tab)) st.tab=t[0][0];
+  d3.select("#pestanas").selectAll("button").data(t,d=>d[0]).join("button").attr("type","button").attr("role","tab").text(d=>d[1])
+    .attr("aria-selected",d=>String(d[0]===st.tab)).on("click",(ev,d)=>{ st.tab=d[0]; pestanas(); });
+  const mapa={clases:"tabClases",barrido:"tabBarrido",barrios:"tabBarrios",guardados:"tabGuardados",acum:"tabAcum"};
+  Object.values(mapa).forEach(id=>document.getElementById(id).hidden=true); document.getElementById(mapa[st.tab]).hidden=false; }
+
+// clases por zona
+const wb=560,hb=320,mb={l:220,r:14,t:8,b:48}, sb=lienzo("svgClases",wb,hb);
+const yb=d3.scaleBand().domain(ZONAS).range([mb.t,hb-mb.b]).padding(.22), xb=d3.scaleLinear().domain([0,1]).range([mb.l,wb-mb.r]);
+eje(sb.append("g").attr("transform",`translate(0,${hb-mb.b})`),d3.axisBottom(xb).ticks(5).tickFormat(pct));
+const filas=sb.append("g").selectAll("g").data(ZONAS).join("g").attr("transform",z=>`translate(0,${yb(z)})`);
+filas.append("text").attr("class","etq-ink").attr("x",mb.l-8).attr("y",yb.bandwidth()/2+4).attr("text-anchor","end").text(z=>`${z.replace("Zona ","Z")} · ${NOMBRE[z]}`);
+CL.forEach((c,i)=>filas.append("rect").attr("class","seg"+i).attr("height",yb.bandwidth()).attr("fill",C.clases[i]));
+const etqA=filas.append("text").attr("class","etq-fuerte").attr("y",yb.bandwidth()/2+4).attr("text-anchor","end").attr("x",wb-mb.r-5);
+const umbralL=sb.append("line").attr("y1",mb.t-4).attr("y2",hb-mb.b).attr("stroke",C.ink).attr("stroke-dasharray","4 3");
+sb.append("g").attr("transform",`translate(${mb.l},${hb-6})`).selectAll("g").data(CL).join("g").attr("transform",(d,i)=>`translate(${i*82},0)`).call(g=>{ g.append("rect").attr("y",-9).attr("width",9).attr("height",9).attr("fill",(d,i)=>C.clases[i]); g.append("text").attr("class","etq").attr("x",13).text(d=>d); });
+// barrido
+const ws=560,hs=300,ms={l:42,r:50,t:10,b:30}, ss=lienzo("svgBarrido",ws,hs);
+const xs=d3.scaleLinear().domain([5.5,7.9]).range([ms.l,ws-ms.r]), ys=d3.scaleLinear().domain([0,1]).range([hs-ms.b,ms.t]);
+eje(ss.append("g").attr("transform",`translate(${ms.l},0)`),d3.axisLeft(ys).ticks(5).tickFormat(pct));
+eje(ss.append("g").attr("transform",`translate(0,${hs-ms.b})`),d3.axisBottom(xs).ticks(6).tickFormat(v=>fmt(v,1)));
+const umbralS=ss.append("line").attr("x1",ms.l).attr("x2",ws-ms.r).attr("stroke",C.mute).attr("stroke-dasharray","3 3");
+const cursor=ss.append("line").attr("y1",ms.t).attr("y2",hs-ms.b).attr("stroke",C.alerta).attr("stroke-width",1.5);
+const lineas=ss.append("g").selectAll("path").data(ZONAS).join("path").attr("fill","none").attr("stroke",z=>ZCOL(z)).attr("stroke-width",2.2);
+const rotulos=ss.append("g").selectAll("text").data(ZONAS).join("text").attr("class","etq-fuerte").attr("x",ws-ms.r+4).text(z=>z.replace("Zona ","Z"));
+ss.append("text").attr("class","etq").attr("x",ws-ms.r).attr("y",hs-2).attr("text-anchor","end").text("magnitud");
+// acumulado (caminata)
+const wa=560,ha=320,ma={l:60,r:50,t:8,b:44}, sa=lienzo("svgAcum",wa,ha), ordenG=Object.keys(S.G_tabla);
+const ya=d3.scaleBand().domain(ordenG).range([ma.t,ha-ma.b]).padding(.28), xa=d3.scaleLinear().domain([0,.6]).range([ma.l,wa-ma.r]);
+eje(sa.append("g").attr("transform",`translate(0,${ha-ma.b})`),d3.axisBottom(xa).ticks(4).tickFormat(pct));
+const barrasA=sa.append("g").selectAll("rect").data(ordenG).join("rect").attr("x",ma.l).attr("y",z=>ya(z)).attr("height",ya.bandwidth()).attr("rx",3).attr("width",0);
+const valsA=sa.append("g").selectAll("text").data(ordenG).join("text").attr("class","etq").attr("y",z=>ya(z)+ya.bandwidth()/2+4);
+const marcasA=sa.append("g").selectAll("line").data(ordenG).join("line").attr("y1",z=>ya(z)-3).attr("y2",z=>ya(z)+ya.bandwidth()+3).attr("stroke",C.ink).attr("stroke-width",2);
+sa.append("g").selectAll("text").data(ordenG).join("text").attr("class","etq-ink").attr("x",ma.l-8).attr("y",z=>ya(z)+ya.bandwidth()/2+4).attr("text-anchor","end").text(z=>z.replace("Zona ","Z"));
+sa.append("text").attr("class","etq").attr("x",wa-ma.r).attr("y",ha-2).attr("text-anchor","end").text("marca blanca: 30 000 sismos con el modelo del notebook");
+
+function tablaBarrios(br){ if(!br){ d3.select("#tablaBarrios").html(`<tbody><tr><td class="vacio">Aún no hay un sismo evaluado.</td></tr></tbody>`); return; }
+  const top=br.map((r,i)=>[r,S.barrios.features[i].properties]).sort((a,b)=>b[0].alto-a[0].alto).slice(0,25);
+  d3.select("#tablaBarrios").html(`<thead><tr><th>Barrio · comuna</th><th>Suelo</th><th class="num">P</th></tr></thead><tbody>`+
+    top.map(([r,p])=>`<tr><td class="ajusta">${p.nombre} <span style="color:var(--mute)">· ${p.comuna}</span></td><td>${p.zona.replace("Zona ","Z")}</td><td class="num"><span class="celda" style="background:${rampa(r.alto)}">${pct(r.alto)}</span></td></tr>`).join("")+`</tbody>`); }
+
+/* ---------- modo escenario ---------- */
+const P=S.escenarios_sim;
+d3.select("#presets").selectAll("button").data(P).join("button").attr("class","btn mini").attr("type","button")
+  .text(d=>d.nombre.replace("Hipotético: ","").replace(" (SGC)","").replace("San José del Palmar","S. J. del Palmar").replace(" (Mw 7,5)",""))
+  .on("click",(ev,d)=>{ Object.assign(st,{M:d.M,lat:d.lat,lon:d.lon,prof:d.prof,pisos:d.pisos,preset:P.indexOf(d)}); programar(); });
+[["#sM","M"],["#sH","prof"],["#sP","pisos"],["#sU","umbral"]].forEach(([id,k])=>d3.select(id).on("input",function(){ st[k]=+this.value; if(k!=="umbral") st.preset=-1; programar(); }));
+const programar=()=>pintarLuego(actualizarEsc);
+function actualizarEsc(){ if(st.modo!=="escenario") return; const m=MOD.activo;
+  d3.select("#sM").property("value",st.M); d3.select("#sH").property("value",st.prof); d3.select("#sP").property("value",st.pisos); d3.select("#sU").property("value",st.umbral);
+  d3.select("#oM").text(fmt(st.M,1)); d3.select("#oH").text(st.prof+" km"); d3.select("#oP").text(st.pisos); d3.select("#oU").text(pct(st.umbral));
+  d3.select("#presets").selectAll("button").attr("aria-pressed",(d,i)=>String(i===st.preset));
+  const [ex,ey]=prR([st.lon,st.lat]), [cx,cy]=prR([CALI.lon,CALI.lat]); epi.attr("transform",`translate(${ex},${ey})`); linea.attr("x1",cx).attr("y1",cy).attr("x2",ex).attr("y2",ey);
+  const zr=predecir(m,st.M,st.lat,st.lon,st.prof,st.pisos,PZ), br=predecir(m,st.M,st.lat,st.lon,st.prof,st.pisos,PB); res={zr,br};
+  const dC=haversine(st.lat,st.lon,CALI.lat,CALI.lon); d3.select("#dist").text(`${Math.round(dC)} km de Cali (epicentral) · ${Math.round(Math.hypot(dC,st.prof))} km (hipocentral)`);
+  const dmin=d3.min(zr,r=>r.repi), fuera=[];
+  if(st.M<R.M[0]||st.M>R.M[1]) fuera.push("magnitud"); if(st.prof<R.prof[0]||st.prof>R.prof[1]) fuera.push("profundidad"); if(dmin<R.repi[0]||d3.max(zr,r=>r.repi)>R.repi[1]) fuera.push("distancia");
+  d3.select("#aviso").text(fuera.length?`⚠ Fuera del rango de entrenamiento en ${fuera.join(", ")}: la red extrapola.`:(dmin<R.repi_p1?`⚠ Muy cercano: menos del 1 % de los escenarios de entrenamiento están a menos de ${fmt(R.repi_p1,0)} km. Poco confiable.`:""));
+  pintarCali(br,zr,`${S.barrios.features.length} barrios · ${m.nombre}`);
+  const sobre=br.filter(r=>r.alto>=st.umbral).length, comunas=new Set(br.map((r,i)=>r.alto>=st.umbral?S.barrios.features[i].properties.comuna:null).filter(Boolean)).size, peor=zr.reduce((a,b)=>b.alto>a.alto?b:a);
+  d3.select("#pastilla").html(`<div><b>${sobre}</b> de ${br.length} barrios ≥ ${pct(st.umbral)}</div><div><b>${comunas}</b> de ${S.comunas.features.length} comunas en alerta</div><div>Más expuesta: <b>${PZ[zr.indexOf(peor)].zona.replace("Zona ","Z")} ${pct(peor.alto)}</b></div>`);
+  filas.each(function(z,i){ let acc=0; const p=zr[i].p; CL.forEach((c,k)=>{ d3.select(this).select(".seg"+k).attr("x",xb(acc)).attr("width",Math.max(0,xb(acc+p[k])-xb(acc))); acc+=p[k]; }); });
+  etqA.text((z,i)=>pct(zr[i].alto)); umbralL.attr("x1",xb(1-st.umbral)).attr("x2",xb(1-st.umbral));
+  const curvas=ZONAS.map(()=>[]); d3.range(5.5,7.91,0.1).forEach(Mx=>predecir(m,Mx,st.lat,st.lon,st.prof,st.pisos,PZ).forEach((r,i)=>curvas[i].push([Mx,r.alto])));
+  lineas.attr("d",(z,i)=>d3.line().x(d=>xs(d[0])).y(d=>ys(d[1]))(curvas[i]));
+  const fin=ZONAS.map((z,i)=>[z,ys(curvas[i][curvas[i].length-1][1])]).sort((a,b)=>a[1]-b[1]); for(let i=1;i<fin.length;i++) if(fin[i][1]-fin[i-1][1]<12) fin[i][1]=fin[i-1][1]+12;
+  const yf=Object.fromEntries(fin); rotulos.attr("y",z=>yf[z]+4).style("fill",z=>ZCOL(z)); cursor.attr("x1",xs(st.M)).attr("x2",xs(st.M)); umbralS.attr("y1",ys(st.umbral)).attr("y2",ys(st.umbral));
+  tablaBarrios(br); titulo3(); dibujar3(false);
+}
+// escenarios guardados
+const CLAVE="sim_cali_escenarios_v1"; let guardados=[]; try{ guardados=JSON.parse(localStorage.getItem(CLAVE)||"[]"); }catch(e){ guardados=[]; }
+const persistir=()=>{ try{ localStorage.setItem(CLAVE,JSON.stringify(guardados)); }catch(e){} };
+function tablaEsc(){ const t=d3.select("#tablaEsc");
+  if(!guardados.length){ t.html(`<tbody><tr><td class="vacio">Ajusta el sismo y pulsa «Guardar escenario». Aquí quedan lado a lado, con el modelo que usaste.</td></tr></tbody>`); return; }
+  t.html(`<thead><tr><th>#</th><th>Modelo</th><th class="num">M</th><th class="num">Prof.</th><th class="num">Cali</th><th class="num">Pisos</th>${ZONAS.map(z=>`<th class="num">${z.replace("Zona ","Z")}</th>`).join("")}<th class="num">Barrios</th><th></th></tr></thead><tbody>`+
+    guardados.map((g,i)=>`<tr><td>${i+1}</td><td class="ajusta">${g.modelo}</td><td class="num">${fmt(g.M,1)}</td><td class="num">${g.prof}</td><td class="num">${g.dist}</td><td class="num">${g.pisos}</td>`+
+      ZONAS.map(z=>`<td class="num"><span class="celda" style="background:${rampa(g.zonas[z])}">${pct(g.zonas[z])}</span></td>`).join("")+`<td class="num">${g.barrios}</td><td><button class="btn mini" type="button" data-i="${i}">Quitar</button></td></tr>`).join("")+`</tbody>`);
+  t.selectAll("button[data-i]").on("click",function(){ guardados.splice(+this.dataset.i,1); persistir(); tablaEsc(); }); }
+d3.select("#guardar").on("click",()=>{ if(!res.zr) return;
+  guardados.push({modelo:MOD.activo.nombre,M:st.M,prof:st.prof,pisos:st.pisos,lat:st.lat,lon:st.lon,dist:Math.round(haversine(st.lat,st.lon,CALI.lat,CALI.lon)),
+    zonas:Object.fromEntries(res.zr.map((r,i)=>[PZ[i].zona,+r.alto.toFixed(3)])),barrios:res.br.filter(r=>r.alto>=st.umbral).length});
+  persistir(); tablaEsc(); d3.select("#guardado").text(`Escenario ${guardados.length} guardado.`); st.tab="guardados"; pestanas(); });
+d3.select("#limpiar").on("click",()=>{ guardados=[]; persistir(); tablaEsc(); });
+
+/* ---------- modo caminata: generadores en el navegador (mismo método que el chunk A6) ---------- */
+const G=S.generador, profC=p=>PROFK[p.k];
+function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function acumular(pares){ let s=0; const tot=pares.reduce((a,p)=>a+p[1],0); return pares.map(([k,v])=>[k,(s+=v)/tot]); }
+function buscar(cum,u){ let lo=0,hi=cum.length-1; while(lo<hi){ const m=(lo+hi)>>1; if(cum[m][1]<u) lo=m+1; else hi=m; } return cum[lo][0]; }
+const cumPi=acumular(G.pi.map((v,i)=>[i,v])), cumTrans=G.trans.map(t=>t.length?acumular(t):null);
+// una celda es evaluable si es intraplaca (> 30 km) y todas las microzonas quedan dentro del rango de distancia de entrenamiento
+const celdaOk=G.celdas.map(([la,lo,k])=>(k===2||k===3) && PZ.every(z=>{ const d=haversine(la,lo,z.lat,z.lon); return d>=R.repi[0]&&d<=R.repi[1]; }));
+function generar(tipo,n,semilla){ const r=mulberry32(semilla>>>0), out=new Array(n), ev=(c,M)=>{ const [lat,lon,k]=G.celdas[c]; return {c,lat,lon,k,M,ok:celdaOk[c]&&M>=R.M[0]&&M<=R.M[1]}; };
+  if(tipo==="caminata"){ let c=buscar(cumPi,r());
+    for(let i=0;i<n;i++){ if(i>0){ const t=cumTrans[c]; c=t?buscar(t,r()):buscar(cumPi,r()); } const ms=G.mags[c]; out[i]=ev(c,ms[Math.floor(r()*ms.length)]); } }
+  else { const P=G.poisson, escala=Math.log10(Math.E)/P.b;
+    for(let i=0;i<n;i++){ const c=buscar(cumPi,r()); let M=P.mc-0.05-Math.log(1-r())*escala; if(r()<P.frac_bajo) M=P.mags_bajo[Math.floor(r()*P.mags_bajo.length)]; out[i]=ev(c,M); } }
+  return out; }
+cam.nPasos=3000; cam.semilla=101; cam.seq=[];
+function regenerar(){ cam.seq=generar(cam.gen,cam.nPasos,cam.semilla); const nok=cam.seq.filter(p=>p.ok).length;
+  d3.select("#onPasos").text(cam.nPasos.toLocaleString("es-CO")); d3.select("#semilla").property("value",cam.semilla);
+  d3.select("#infoGen").text(`${cam.nPasos.toLocaleString("es-CO")} sismos generados con la semilla ${cam.semilla}: ${nok.toLocaleString("es-CO")} caen en el rango de la red (${fmt(100*nok/cam.nPasos,1)} %).`);
+  arrancarCam(); }
+const elegible=p=>p.ok && p.M>=cam.mmin;
+function motivo(p){ if(p.M<5.5) return "M < 5,5"; if(p.k===1) return "superficial (≤ 30 km)"; if(p.M>7.9) return "M > 7,9"; if(p.ok&&p.M<cam.mmin) return `M < ${fmt(cam.mmin,1)}`; return "distancia fuera de rango"; }
+function reiniciarCam(){ cam.i=-1; cam.suma=ZONAS.map(()=>0); cam.n=0; cam.ultimo=null; cam.rastro=[]; cam.eventos=[]; d3.select("#registro").html(""); if(gPts){ gTrazo.selectAll("*").remove(); gPts.selectAll("*").remove(); gAct.selectAll("*").remove(); } }
+function avanzar(dibujar=true){ const seq=cam.seq; if(cam.i>=seq.length-1){ parar(); return false; }
+  cam.i++; const p=seq[cam.i]; cam.rastro.push(p); if(cam.rastro.length>25) cam.rastro.shift();
+  const ok=elegible(p); let txt;
+  if(ok){ const alto=predecir(MOD.activo,p.M,p.lat,p.lon,profC(p),cam.pisos,PZ).map(r=>r.alto); alto.forEach((v,k)=>cam.suma[k]+=v); cam.n++;
+    cam.ultimo={...p,alto,paso:cam.i+1}; cam.eventos.push(cam.ultimo); const [px,py]=prR([p.lon,p.lat]);
+    gPts.append("circle").attr("cx",px).attr("cy",py).attr("r",3+(p.M-5.5)*3).attr("fill",rampa(d3.max(alto))).attr("stroke",C.ink).attr("stroke-width",1);
+    txt=`<span class="ev">#${cam.i+1} · M ${fmt(p.M,1)} · ${Math.round(haversine(p.lat,p.lon,CALI.lat,CALI.lon))} km → Z3 ${pct(alto[ZONAS.indexOf("Zona 3")])}</span>`; }
+  else txt=`<span class="fuera">#${cam.i+1} · M ${fmt(p.M,1)} · ${motivo(p)}</span>`;
+  if(dibujar){ const reg=d3.select("#registro"); reg.insert("div",":first-child").html(txt); const h=reg.selectAll("div").nodes(); if(h.length>6) h.slice(6).forEach(n=>n.remove()); }
+  return ok; }
+function pintarCam(){ const col=cam.gen==="caminata"?C.acc:C.poi, ult=cam.ultimo;
+  const pts=cam.rastro.map(p=>prR([p.lon,p.lat])); gTrazo.selectAll("*").remove();
+  for(let j=1;j<pts.length;j++) gTrazo.append("line").attr("x1",pts[j-1][0]).attr("y1",pts[j-1][1]).attr("x2",pts[j][0]).attr("y2",pts[j][1]).attr("stroke",col).attr("stroke-opacity",0.1+0.8*j/pts.length).attr("stroke-width",1.4);
+  gAct.selectAll("*").remove(); if(pts.length){ const q=cam.rastro[cam.rastro.length-1]; gAct.append("circle").attr("cx",pts[pts.length-1][0]).attr("cy",pts[pts.length-1][1]).attr("r",4+Math.max(0,q.M-4)*2.4).attr("fill","none").attr("stroke",C.ink).attr("stroke-width",2); }
+  if(ult){ const br=predecir(MOD.activo,ult.M,ult.lat,ult.lon,profC(ult),cam.pisos,PB);
+    pintarCali(br,ult.alto.map(a=>({alto:a})),`paso ${ult.paso} · M ${fmt(ult.M,1)} · ${profC(ult)} km · ${Math.round(haversine(ult.lat,ult.lon,CALI.lat,CALI.lon))} km de Cali`); tablaBarrios(br);
+    d3.select("#pastilla").html(`<div>Último sismo evaluado: <b>M ${fmt(ult.M,1)}</b></div><div><b>${br.filter(r=>r.alto>=st.umbral).length}</b> barrios ≥ ${pct(st.umbral)}</div>`); }
+  else { pintarCali(null,null,"aún no llega ningún sismo a la red"); tablaBarrios(null); d3.select("#pastilla").html(""); }
+  barrasA.attr("fill",col).attr("width",(z,i)=>cam.n?xa(Math.min(.6,cam.suma[ZONAS.indexOf(z)]/cam.n))-ma.l:0);
+  valsA.attr("x",z=>(cam.n?xa(Math.min(.6,cam.suma[ZONAS.indexOf(z)]/cam.n)):ma.l)+5).text(z=>cam.n?pct(cam.suma[ZONAS.indexOf(z)]/cam.n):"");
+  marcasA.attr("x1",z=>xa(S.G_tabla[z][cam.gen]/100)).attr("x2",z=>xa(S.G_tabla[z][cam.gen]/100));
+  d3.select("#cifrasCam").html(`<div class="met"><b>${(cam.i+1).toLocaleString("es-CO")}</b><span>de ${cam.seq.length.toLocaleString("es-CO")} pasos</span></div><div class="met"><b style="color:${col}">${cam.n}</b><span>evaluados por la red</span></div>`);
+  titulo3(); dibujar3(false); }
+function tic(){ const k=+d3.select("#vel").property("value"); for(let j=0;j<Math.ceil(k/20);j++){ if(cam.i>=cam.seq.length-1){ parar(); break; } avanzar(); } pintarCam(); }
+const intervalo=()=>Math.max(16,1000/Math.min(+d3.select("#vel").property("value"),20));
+function reproducir(){ if(cam.timer) return parar(); d3.select("#play").text("❚❚ Pausar"); cam.timer=setInterval(tic,window.matchMedia("(prefers-reduced-motion: reduce)").matches?400:intervalo()); }
+function parar(){ clearInterval(cam.timer); cam.timer=null; d3.select("#play").text("▶ Reproducir"); }
+function arrancarCam(){ parar(); reiniciarCam(); const seq=cam.seq; while(cam.i<seq.length-1){ if(avanzar() && d3.max(cam.ultimo.alto)>=0.25) break; } pintarCam(); }
+d3.select("#play").on("click",reproducir);
+d3.select("#paso").on("click",()=>{ parar(); avanzar(); pintarCam(); });
+d3.select("#salto").on("click",()=>{ parar(); const seq=cam.seq; while(cam.i<seq.length-1){ if(avanzar()) break; } pintarCam(); });
+d3.select("#todo").on("click",()=>{ parar(); const seq=cam.seq; while(cam.i<seq.length-2) avanzar(false); avanzar(true); pintarCam(); });
+d3.select("#reini").on("click",()=>{ parar(); reiniciarCam(); pintarCam(); });
+d3.select("#vel").on("input",function(){ d3.select("#ovel").text(this.value+"/s"); if(cam.timer){ clearInterval(cam.timer); cam.timer=setInterval(tic,intervalo()); } });
+d3.select("#mmin").on("input",function(){ cam.mmin=+this.value; d3.select("#omin").text(fmt(cam.mmin,1)); arrancarCam(); });
+d3.select("#pisosC").on("input",function(){ cam.pisos=+this.value; d3.select("#opisosC").text(cam.pisos); arrancarCam(); });
+d3.select("#ovel").text("20/s"); d3.select("#omin").text("5,5"); d3.select("#opisosC").text("5");
+function generador(g){ cam.gen=g; d3.select("#gCam").attr("aria-pressed",String(g==="caminata")); d3.select("#gPoi").attr("aria-pressed",String(g==="poisson")); regenerar(); }
+d3.select("#nPasos").on("input",function(){ d3.select("#onPasos").text((+this.value).toLocaleString("es-CO")); }).on("change",function(){ cam.nPasos=+this.value; regenerar(); });
+d3.select("#semilla").on("change",function(){ const v=Math.max(0,Math.min(999999,Math.round(+this.value||0))); cam.semilla=v; regenerar(); });
+d3.select("#otraSemilla").on("click",()=>{ cam.semilla=Math.floor(Math.random()*999999); regenerar(); });
+d3.select("#gCam").on("click",()=>generador("caminata")); d3.select("#gPoi").on("click",()=>generador("poisson"));
+
+/* ---------- cambio de modo y capas ---------- */
+function modo(m){ parar(); st.modo=m; d3.select("#modoEsc").attr("aria-pressed",String(m==="escenario")); d3.select("#modoCam").attr("aria-pressed",String(m==="caminata"));
+  document.getElementById("ctlEsc").hidden=m!=="escenario"; document.getElementById("ctlCam").hidden=m!=="caminata";
+  st.ext3=m==="escenario"?"valle":"region"; botones3(); construirRegion(); pestanas(); dibujar3(true);
+  if(m==="escenario") actualizarEsc(); else (cam.seq.length?arrancarCam():regenerar()); }
+d3.select("#modoEsc").on("click",()=>modo("escenario")); d3.select("#modoCam").on("click",()=>modo("caminata"));
+function botones3(){ d3.select("#ext3Valle").attr("aria-pressed",String(st.ext3==="valle")); d3.select("#ext3Reg").attr("aria-pressed",String(st.ext3==="region")); d3.select("#oexag").text("×"+fmt(st.exag,1)); }
+d3.select("#ext3Valle").on("click",()=>{ st.ext3="valle"; botones3(); dibujar3(true); });
+d3.select("#ext3Reg").on("click",()=>{ st.ext3="region"; botones3(); dibujar3(true); });
+d3.select("#exag").on("input",function(){ st.exag=+this.value; botones3(); titulo3(); pintarLuego(()=>dibujar3(false)); });
+d3.select("#kCat").on("change",function(){ st.cat=this.checked; dibujar3(true); });
+d3.select("#cRiesgo").on("click",()=>{ st.color="riesgo"; d3.select("#cRiesgo").attr("aria-pressed","true"); d3.select("#cZona").attr("aria-pressed","false"); st.modo==="escenario"?actualizarEsc():pintarCam(); });
+d3.select("#cZona").on("click",()=>{ st.color="zona"; d3.select("#cRiesgo").attr("aria-pressed","false"); d3.select("#cZona").attr("aria-pressed","true"); st.modo==="escenario"?actualizarEsc():pintarCam(); });
+d3.select("#kComunas").on("change",function(){ gCom.attr("display",this.checked?null:"none"); });
+d3.select("#kEst").on("change",function(){ gEst.attr("display",this.checked?null:"none"); });
+d3.select("#kMun").on("change",function(){ gRegBase.attr("display",this.checked?null:"none"); });
+d3.select("#kMMI").on("change",function(){ gMMI.attr("display",this.checked?null:"none"); leyendaReg(); });
+
+/* ---------- entrenamiento desde el navegador (con servir_visor.py) ---------- */
+let servidor=false, sondeo=null;
+const abrirCajon=()=>{ document.getElementById("cajon").hidden=false; document.getElementById("sinServidor").hidden=servidor; d3.select("#enviar").property("disabled",!servidor); document.getElementById("fNombre").focus(); };
+d3.select("#abrirEntrenar").on("click",abrirCajon);
+d3.select("#cerrarCajon").on("click",()=>{ document.getElementById("cajon").hidden=true; });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") document.getElementById("cajon").hidden=true; });
+async function estadoServidor(){ try{ const r=await fetch("/api/estado",{cache:"no-store"}); if(!r.ok) throw 0; const e=await r.json(); servidor=!!e.disponible; return e; }catch(e){ servidor=false; return null; } }
+function pintarEstado(e){ d3.select("#estadoSrv").html(servidor?`servidor local <b>activo</b>${e&&e.entrenando?` · entrenando «${e.nombre}»`:""}`:"sin servidor local");
+  if(e){ d3.select("#log").text((e.log||[]).join("\n")); const pre=document.getElementById("log"); pre.scrollTop=pre.scrollHeight;
+    d3.select("#estadoEnt").text(e.entrenando?`Entrenando «${e.nombre}» desde las ${e.inicio}…`:(e.error?e.error:(e.ultimo?`Último modelo: «${e.ultimo}»`:""))); d3.select("#enviar").property("disabled",!servidor||e.entrenando); } }
+async function sondear(){ const e=await estadoServidor(); pintarEstado(e);
+  if(e && !e.entrenando && e.ultimo && sondeo){ clearInterval(sondeo); sondeo=null;
+    try{ const r=await fetch(`modelos/${encodeURIComponent(e.ultimo)}.json`,{cache:"no-store"}); const m=await r.json(); agregarModelo(m,false); opciones(); activarModelo(m.nombre);
+      d3.select("#estadoEnt").text(`Listo: «${m.nombre}» es ahora el modelo activo.`); }catch(err){ d3.select("#estadoEnt").text("El modelo se entrenó, pero no se pudo cargar: recarga la página."); } }
+  if(e && !e.entrenando && e.error && sondeo){ clearInterval(sondeo); sondeo=null; } }
+d3.select("#formEntrenar").on("submit",async ev=>{ ev.preventDefault(); if(!servidor) return;
+  const n=+d3.select("#fSemillas").property("value");
+  const cuerpo={nombre:d3.select("#fNombre").property("value").trim(),ancho:+d3.select("#fAncho").property("value"),capas:+d3.select("#fCapas").property("value"),
+    dropout:+d3.select("#fDropout").property("value"),epocas:+d3.select("#fEpocas").property("value"),lote:+d3.select("#fLote").property("value"),
+    lr:+d3.select("#fLr").property("value"),paciencia:+d3.select("#fPaciencia").property("value"),semillas:d3.range(1,n+1),bosque:d3.select("#fBosque").property("checked")};
+  d3.select("#enviar").property("disabled",true); d3.select("#estadoEnt").text("Enviando…");
+  try{ const r=await fetch("/api/entrenar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(cuerpo)}); const j=await r.json();
+    if(!r.ok) throw new Error(j.error||"error"); d3.select("#estadoEnt").text(`Entrenando «${j.nombre}»…`); if(!sondeo) sondeo=setInterval(sondear,1000); }
+  catch(e){ d3.select("#estadoEnt").text("No se pudo iniciar: "+e.message); d3.select("#enviar").property("disabled",false); } });
+estadoServidor().then(e=>{ pintarEstado(e); if(e&&e.entrenando&&!sondeo) sondeo=setInterval(sondear,1000); });
+
+/* ---------- arranque ---------- */
+st.umbral=0.5; botones3(); construirRegion(); pestanas(); tablaEsc(); dibujar3(true); actualizarEsc();
+})();
+</script>
+</body>
+</html>
